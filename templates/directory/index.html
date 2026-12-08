@@ -39,11 +39,6 @@
   .siapa-kolom > p { color: var(--ink-2); }
   .siapa-kolom ul { margin: var(--s-5) 0 0; padding-left: 1.2em; display:grid; gap: var(--s-2); color: var(--ink-2); }
   .siapa-kolom li::marker { color: var(--primary); }
-  .foto { margin: var(--s-6) 0 0; border-radius: var(--r-card); overflow: hidden; background: var(--subtle); }
-  .foto img { display:block; width: 100%; aspect-ratio: 21 / 8; object-fit: cover; }
-  .foto figcaption { padding: var(--s-2) var(--s-4); font-size: var(--t-13); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-card) var(--r-card); }
-  .foto-kosong { margin-top: var(--s-6); display:grid; place-items:center; gap: 4px; aspect-ratio: 21 / 8; padding: var(--s-6); text-align: center; border: 2px dashed var(--line-strong); border-radius: var(--r-card); color: var(--muted); font-size: var(--t-14); }
-  .foto-kosong b { color: var(--ink); }
 
   /* Pertanyaan umum */
   .faq-grid { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-10); align-items: start; }
@@ -90,9 +85,6 @@
 {% endblock %}
 
 {% block content %}
-{# Foto kegiatan untuk bagian "Untuk siapa". Isi dengan alamat gambar, misalnya dari Wikimedia Commons  #}
-{# (https://upload.wikimedia.org/...). Selama kosong, tempatnya hanya terlihat oleh pengurus.              #}
-{% with foto_kegiatan="" foto_keterangan="" %}
 <div class="home">
 
   {# ── Pembuka ─────────────────────────────────────────────────────────── #}
@@ -148,17 +140,6 @@
       <p class="home-eyebrow">Untuk siapa</p>
       <h2 id="h-siapa">Dipakai sukarelawan dan pengurus WMID</h2>
 
-      {% if foto_kegiatan %}
-      <figure class="foto">
-        <img src="{{ foto_kegiatan }}" alt="{{ foto_keterangan|default:'Kegiatan sukarelawan Wikimedia Indonesia' }}" loading="lazy">
-        {% if foto_keterangan %}<figcaption>{{ foto_keterangan }}</figcaption>{% endif %}
-      </figure>
-      {% elif member.is_admin %}
-      <div class="foto-kosong">
-        <b>Tempat foto kegiatan WMID</b>
-        <span>Hanya terlihat oleh pengurus. Isi <code>foto_kegiatan</code> di <code>templates/directory/index.html</code> dengan alamat gambar.</span>
-      </div>
-      {% endif %}
 
       <div class="siapa">
         <div class="siapa-kolom">
@@ -228,5 +209,4 @@
   {% endif %}
 
 </div>
-{% endwith %}
 {% endblock %}

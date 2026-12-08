@@ -78,8 +78,3 @@ class BerandaTest(TestCase):
         self.assertContains(resp, 'Daftar sekarang')
         masuk(self.client, buat_anggota('Sari'))
         self.assertContains(self.client.get('/'), 'Buka profil saya')
-
-    def test_tempat_foto_kosong_hanya_terlihat_pengurus(self):
-        self.assertNotContains(self.client.get('/'), 'Tempat foto kegiatan WMID')
-        masuk(self.client, Member.objects.create(role=Member.ROLE_ADMIN, display_name='Admin'))
-        self.assertContains(self.client.get('/'), 'Tempat foto kegiatan WMID')
