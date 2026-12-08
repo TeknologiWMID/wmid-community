@@ -1,0 +1,171 @@
+import json
+
+from django.contrib.messages import get_messages
+from django.test import TestCase
+
+from directory.models import (
+    Kegiatan,
+    KegiatanAnggota,
+    Komunitas,
+    KomunitasAnggota,
+    KomunitasAnggotaPending,
+    Member,
+)
+
+from .utils import buat_admin, buat_anggota, buat_kegiatan, masuk, waktu
+
+
+class AdminTestCase(TestCase):
+    def setUp(self):
+        self.admin = buat_admin()
+        self.anggota = buat_anggota('Sari', email='sari@contoh.org', wikimedia_username='Sari')
+        self.komunitas = Komunitas.objects.create(slug='wiki-ambon', nama_komunitas='Wiki Ambon')
+        self.kegiatan = buat_kegiatan('Kopdar Ambon', jenis_kegiatan='Kopdar', mulai=waktu(2026, 3, 1, 9))
+        self.kegiatan.komunitas.add(self.komunitas)
+        KomunitasAnggota.objects.create(member=self.anggota, komunitas=self.komunitas)
+        masuk(self.client, self.admin)
+
+    def pesan(self, resp):
+        return [str(m) for m in get_messages(resp.wsgi_request)]
+
+
+class HalamanAdminTest(AdminTestCase):
+    def halaman(self):
+        return [
+            '/admin/', '/admin/anggota/', '/admin/anggota/?q=sari&sort=kg-desc',
+            f'/admin/anggota/{self.anggota.pk}/', f'/admin/anggota/{self.anggota.pk}/edit/',
+            '/admin/komunitas/', '/admin/komunitas/?jenis=daerah&sort=nama',
+            f'/admin/komunitas/{self.komunitas.slug}/', f'/admin/komunitas/{self.komunitas.slug}/edit/',
+            '/admin/kegiatan/', '/admin/kegiatan/?q=kopdar&sort=peserta', '/admin/kegiatan/tambah/',
+            f'/admin/kegiatan/{self.kegiatan.kode}/', f'/admin/kegiatan/{self.kegiatan.kode}/edit/',
+            '/admin/verifikasi/',
+        ]
+
+    def test_semua_halaman_terbuka_untuk_admin(self):
+        for url in self.halaman():
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_bukan_admin_dikembalikan_ke_beranda(self):
+        masuk(self.client, self.anggota)
+        for url in self.halaman():
+            with self.subTest(url=url):
+                self.assertRedirects(self.client.get(url), '/', fetch_redirect_response=False)
+
+    def test_ringkasan_menghitung_data(self):
+        ctx = self.client.get('/admin/').context
+        self.assertEqual((ctx['total_anggota'], ctx['total_komunitas'], ctx['total_kegiatan']), (2, 1, 1))
+        self.assertEqual(ctx['chart_avail'], [2, 0, 0])
+        self.assertEqual(len(ctx['chart_labels']), 12)
+
+    def test_detail_komunitas_meringkas_jenis_kegiatan(self):
+        buat_kegiatan('WikiLatih', jenis_kegiatan='WikiLatih').komunitas.add(self.komunitas)
+        buat_kegiatan('Kopdar 2', jenis_kegiatan='Kopdar').komunitas.add(self.komunitas)
+        ctx = self.client.get(f'/admin/komunitas/{self.komunitas.slug}/').context
+        self.assertEqual(ctx['jenis_summary'], {'WikiLatih': 1, 'Kopdar': 2})
+
+    def test_daftar_komunitas_menghitung_per_jenis(self):
+        k = self.client.get('/admin/komunitas/').context['page_obj'][0]
+        self.assertEqual((k.anggota_count, k.kg_count, k.kg_kopdar, k.kg_wikilatih), (1, 1, 1, 0))
+
+
+class EksporAdminTest(AdminTestCase):
+    def test_ekspor_anggota(self):
+        rows = self.client.get('/admin/anggota/export/').json()['rows']
+        sari = next(r for r in rows if r['email'] == 'sari@contoh.org')
+        self.assertEqual((sari['komunitas'], sari['availability'], sari['role']), ('Wiki Ambon', 'Aktif', 'Anggota'))
+
+    def test_ekspor_komunitas(self):
+        [row] = self.client.get('/admin/komunitas/export/').json()['rows']
+        self.assertEqual((row['nama_komunitas'], row['anggota_count'], row['kg_kopdar']), ('Wiki Ambon', 1, 1))
+
+    def test_ekspor_kegiatan(self):
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota,
+                                       status=KegiatanAnggota.STATUS_TERVERIFIKASI)
+        [row] = self.client.get('/admin/kegiatan/export/').json()['rows']
+        self.assertEqual((row['judul'], row['komunitas'], row['peserta_count']), ('Kopdar Ambon', 'Wiki Ambon', 1))
+
+    def test_ekspor_ditolak_untuk_bukan_admin(self):
+        masuk(self.client, self.anggota)
+        for url in ['/admin/anggota/export/', '/admin/komunitas/export/', '/admin/kegiatan/export/']:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+
+class AksiAdminTest(AdminTestCase):
+    def test_tambah_kegiatan_manual(self):
+        resp = self.client.post('/admin/kegiatan/tambah/', {
+            'judul': 'Rapat pengurus', 'tanggal_mulai': '2026-04-01T09:00', 'tanggal_selesai': '2026-04-01T11:00',
+            'jenis_kegiatan': 'Rapat', 'komunitas': [self.komunitas.pk],
+        })
+        kg = Kegiatan.objects.get(judul='Rapat pengurus')
+        self.assertRedirects(resp, f'/admin/kegiatan/{kg.kode}/', fetch_redirect_response=False)
+        self.assertEqual((kg.sumber, kg.dibuat_oleh, kg.tanggal_mulai), (Kegiatan.SUMBER_ADMIN, self.admin, waktu(2026, 4, 1, 9)))
+
+    def test_tambah_kegiatan_waktu_selesai_sebelum_mulai_ditolak(self):
+        resp = self.client.post('/admin/kegiatan/tambah/', {
+            'judul': 'Salah', 'tanggal_mulai': '2026-04-01T09:00', 'tanggal_selesai': '2026-04-01T08:00',
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Kegiatan.objects.filter(judul='Salah').exists())
+
+    def test_impor_peserta(self):
+        rows = [{'nama': 'Baru', 'email': 'BARU@contoh.org', 'role': 'panitia'},
+                {'nama': 'Sari', 'email': 'sari@contoh.org'}, {'nama': 'Tanpa email'}]
+        resp = self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/import/',
+                                json.dumps({'rows': rows}), content_type='application/json')
+        self.assertEqual(resp.json(), {'ok': True, 'imported': 2, 'skipped_duplicate': 0, 'skipped_no_data': 1})
+        baru = Member.objects.get(email='baru@contoh.org')
+        self.assertEqual(baru.auth_method, Member.AUTH_IMPORT)
+        self.assertEqual(self.kegiatan.peserta.get(member=baru).role, 'panitia')
+
+    def test_ubah_anggota(self):
+        lain = Komunitas.objects.create(slug='wiki-medan', nama_komunitas='Wiki Medan')
+        riwayat = KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota)
+        self.client.post(f'/admin/anggota/{self.anggota.pk}/edit/', {
+            'role': 'user', 'availability': 'sibuk', 'komunitas': [lain.pk],
+            f'riwayat_{riwayat.pk}_status': 'terverifikasi', f'riwayat_{riwayat.pk}_role': 'pelatih',
+        })
+        self.anggota.refresh_from_db()
+        riwayat.refresh_from_db()
+        self.assertEqual(self.anggota.availability, 'sibuk')
+        self.assertEqual(list(self.anggota.keanggotaan.values_list('komunitas__slug', flat=True)), ['wiki-medan'])
+        self.assertEqual((riwayat.status, riwayat.role, riwayat.verified_by), ('terverifikasi', 'pelatih', self.admin))
+
+    def test_admin_tidak_bisa_menurunkan_perannya_sendiri(self):
+        resp = self.client.post(f'/admin/anggota/{self.admin.pk}/edit/', {'role': 'user'})
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_admin)
+        self.assertIn('Kamu tidak bisa mengubah peranmu sendiri', self.pesan(resp)[0])
+
+    def test_ubah_komunitas(self):
+        self.client.post(f'/admin/komunitas/{self.komunitas.slug}/edit/', {
+            'nama_komunitas': 'Wikimedia Ambon', 'jenis_komunitas': 'daerah', 'narahubung_id': self.anggota.pk,
+        })
+        self.komunitas.refresh_from_db()
+        self.assertEqual((self.komunitas.nama_komunitas, self.komunitas.narahubung, self.komunitas.is_active),
+                         ('Wikimedia Ambon', self.anggota, False))
+
+    def test_verifikasi_riwayat_kegiatan(self):
+        terima = KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota)
+        tolak = KegiatanAnggota.objects.create(kegiatan=buat_kegiatan('Lain'), member=self.anggota)
+        self.client.post(f'/admin/kegiatan/verifikasi/{terima.pk}/', {'action': 'terima'})
+        self.client.post(f'/admin/kegiatan/verifikasi/{tolak.pk}/', {'action': 'tolak'})
+        terima.refresh_from_db()
+        self.assertEqual((terima.status, terima.verified_by), (KegiatanAnggota.STATUS_TERVERIFIKASI, self.admin))
+        self.assertFalse(KegiatanAnggota.objects.filter(pk=tolak.pk).exists())
+
+    def test_verifikasi_permintaan_komunitas(self):
+        lain = Komunitas.objects.create(slug='wiki-medan', nama_komunitas='Wiki Medan')
+        gabung = KomunitasAnggotaPending.objects.create(member=self.anggota, komunitas=lain, tipe='gabung')
+        keluar = KomunitasAnggotaPending.objects.create(member=self.anggota, komunitas=self.komunitas, tipe='keluar')
+        self.client.post(f'/admin/komunitas/verifikasi/{gabung.pk}/', {'action': 'terima'})
+        self.client.post(f'/admin/komunitas/verifikasi/{keluar.pk}/', {'action': 'terima'})
+        self.assertEqual(list(self.anggota.keanggotaan.values_list('komunitas__slug', flat=True)), ['wiki-medan'])
+        self.assertFalse(KomunitasAnggotaPending.objects.exists())
+
+    def test_tambahkan_peserta_ke_kegiatan(self):
+        self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/assign/',
+                         {'member_id': self.anggota.pk, 'role': 'narasumber'})
+        ka = self.kegiatan.peserta.get()
+        self.assertEqual((ka.member, ka.role, ka.status), (self.anggota, 'narasumber', 'terverifikasi'))
