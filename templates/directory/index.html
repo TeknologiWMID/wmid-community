@@ -31,8 +31,14 @@
 
   /* Pita pemberitahuan tahap pengembangan, tepat di bawah header */
   .pita-uji { background: var(--ink); color: var(--surface); }
-  .pita-uji p { max-width: var(--max-app); margin: 0 auto; padding: 10px var(--s-6); font-size: var(--t-14); text-align: center; }
-  .pita-uji .ico { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+  .pita-uji[hidden] { display: none; }
+  .pita-isi { position: relative; max-width: var(--max-app); margin: 0 auto; padding: 10px 56px; }
+  .pita-uji p { font-size: var(--t-14); text-align: center; }
+  .pita-uji p .ico { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+  .pita-tutup { position: absolute; top: 50%; right: var(--s-4); transform: translateY(-50%); width: 36px; height: 36px; display:grid; place-items:center;
+                border: 0; border-radius: var(--r-control); background: transparent; color: inherit; cursor: pointer; opacity: .8; }
+  .pita-tutup:hover { opacity: 1; background: rgb(255 255 255 / .12); }
+  .pita-tutup .ico { width: 18px; height: 18px; }
   .pita-uji strong { font-weight: 800; }
 
   /* Pita berlatar putih */
@@ -91,9 +97,20 @@
 {% endblock %}
 
 {% block content %}
-<div class="pita-uji" role="note">
-  <p><svg class="ico" aria-hidden="true"><use href="#i-peringatan"/></svg><strong>Situs ini masih tahap pengembangan.</strong> Beberapa fitur dan tampilan masih bisa berubah dan terus disesuaikan.</p>
+<div class="pita-uji" id="pita-uji" role="note">
+  <div class="pita-isi">
+    <p><svg class="ico" aria-hidden="true"><use href="#i-peringatan"/></svg><strong>Situs dalam tahap pengembangan.</strong> Beberapa fitur dan tampilan masih bisa berubah.</p>
+    <button type="button" class="pita-tutup" aria-label="Tutup pemberitahuan" onclick="tutupPita()"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
 </div>
+<script>
+  // Pita yang sudah ditutup tidak muncul lagi selama sesi tab ini
+  function tutupPita() {
+    document.getElementById('pita-uji').hidden = true;
+    try { sessionStorage.setItem('pita-uji-ditutup', '1'); } catch (e) {}
+  }
+  try { if (sessionStorage.getItem('pita-uji-ditutup')) document.getElementById('pita-uji').hidden = true; } catch (e) {}
+</script>
 <div class="home">
 
   {# ── Pembuka ─────────────────────────────────────────────────────────── #}
