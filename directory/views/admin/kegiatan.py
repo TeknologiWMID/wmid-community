@@ -25,6 +25,10 @@ def _waktu_formulir(raw):
     return dt
 
 
+def _peserta_menunggu():
+    return Count('peserta', filter=Q(peserta__status=KegiatanAnggota.STATUS_MENUNGGU), distinct=True)
+
+
 def _peserta(kegiatan):
     return (kegiatan.peserta
             .exclude(status=KegiatanAnggota.STATUS_DITOLAK)
@@ -44,7 +48,7 @@ def admin_kegiatan_data(request, viewer):
     qs = (
         Kegiatan.objects
         .filter(Q(sumber__in=[Kegiatan.SUMBER_OTOMATIS, Kegiatan.SUMBER_ADMIN]) | Q(Exists(ada_terverifikasi)))
-        .annotate(peserta_count=peserta_terverifikasi())
+        .annotate(peserta_count=peserta_terverifikasi(), peserta_menunggu=_peserta_menunggu())
         .prefetch_related('komunitas')
     )
     if q:
@@ -52,7 +56,8 @@ def admin_kegiatan_data(request, viewer):
     if jenis:
         qs = qs.filter(jenis_kegiatan=jenis)
 
-    order_map = {'terlama': 'tanggal_mulai', 'nama': 'judul', 'peserta': '-peserta_count'}
+    order_map = {'terlama': 'tanggal_mulai', 'nama': 'judul', 'peserta': '-peserta_count',
+                 'menunggu': '-peserta_menunggu'}
     qs = qs.order_by(order_map.get(sort, '-tanggal_mulai'))
 
     return render_admin(request, viewer, 'admin_kegiatan_data.html', 'kegiatan', {
@@ -68,8 +73,7 @@ def admin_kegiatan_export(request, viewer):
         Kegiatan.objects
         .annotate(
             peserta_count=peserta_terverifikasi(),
-            peserta_menunggu=Count('peserta', filter=Q(peserta__status=KegiatanAnggota.STATUS_MENUNGGU),
-                                   distinct=True),
+            peserta_menunggu=_peserta_menunggu(),
         )
         .prefetch_related('komunitas')
         .order_by('-tanggal_mulai')

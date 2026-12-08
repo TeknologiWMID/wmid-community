@@ -64,6 +64,7 @@
             <option value="terlama"  {% if sort == 'terlama' %}selected{% endif %}>Terlama</option>
             <option value="nama"     {% if sort == 'nama' %}selected{% endif %}>Judul A-Z</option>
             <option value="peserta"  {% if sort == 'peserta' %}selected{% endif %}>Peserta terbanyak</option>
+            <option value="menunggu" {% if sort == 'menunggu' %}selected{% endif %}>Paling banyak menunggu verifikasi</option>
           </select>
         </div>
         <div class="filter-apply-row">
@@ -85,7 +86,7 @@
             <th scope="col">Tanggal</th>
             <th scope="col">Komunitas</th>
             <th scope="col" class="num">Peserta</th>
-            <th scope="col">Sumber</th>
+            <th scope="col" class="num">Menunggu verifikasi</th>
           </tr>
         </thead>
         <tbody>
@@ -110,7 +111,7 @@
               {% endwith %}
             </td>
             <td class="num"><span class="rj">{{ k.peserta_count }}</span></td>
-            <td class="meta" style="white-space:nowrap">{% if k.sumber == 'otomatis' %}Dari situs WMID{% else %}{{ k.sumber|sumber_label }}{% endif %}</td>
+            <td class="num">{% if k.peserta_menunggu %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>{{ k.peserta_menunggu }}</span>{% else %}<span class="empty-cell">0</span>{% endif %}</td>
           </tr>
           {% empty %}
           <tr><td colspan="5">

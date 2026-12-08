@@ -6,14 +6,23 @@
 {% block head %}
 <style>
   .tbl-kom { min-width: 900px; }
-  .tbl-kom.is-per-jenis { min-width: 1400px; }
+  .tbl-kom.is-per-jenis { min-width: 1160px; }
+  .tbl-kom .col-jenis-detail { white-space: normal; min-width: 64px; }
+  .tbl-kom td.nol { color: var(--line-strong); }
   .tbl-kom .col-jenis-detail { display: none; }
   .tbl-kom.is-per-jenis .col-jenis-detail { display: table-cell; }
   .tbl-kom.is-per-jenis .col-sebaran { display: none; }
   .sebaran { display:flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--t-13); color: var(--ink-2); max-width: 320px; }
   .sebaran b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .tbl-tools { display:flex; justify-content:flex-end; padding: var(--s-2) var(--s-4) 0; }
-  @media (max-width: 720px) { .tbl-tools { display: none; } }
+  /* Pilihan tampilan tabel, sejajar dengan saringan lain */
+  .seg { display:flex; padding: 3px; border-radius: var(--r-control); background: var(--subtle); min-height: var(--tap); }
+  .seg button {
+    flex: 1; border: 0; border-radius: 4px; background: transparent; cursor: pointer; padding: 0 12px; white-space: nowrap;
+    font-size: var(--t-14); font-weight: 700; color: var(--ink-2);
+  }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  /* Di ponsel tabel diganti daftar, jadi pilihan tampilan tidak diperlukan */
+  @media (max-width: 720px) { .tampilan-field { display: none !important; } }
 </style>
 {% endblock %}
 
@@ -66,6 +75,13 @@
             <option value="nama"         {% if sort == 'nama' %}selected{% endif %}>Nama A-Z</option>
           </select>
         </div>
+        <div class="form-field filter-field tampilan-field">
+          <span class="form-label" id="lbl-tampilan">Tampilan</span>
+          <div class="seg" role="group" aria-labelledby="lbl-tampilan">
+            <button type="button" data-tampilan="jenis" aria-pressed="true">Per jenis</button>
+            <button type="button" data-tampilan="ringkas" aria-pressed="false">Ringkas</button>
+          </div>
+        </div>
         <div class="filter-apply-row">
           <a href="{% url 'admin_komunitas' %}" class="btn btn-secondary">Hapus saringan</a>
           <button type="submit" class="btn btn-primary">Tampilkan hasil</button>
@@ -77,12 +93,8 @@
     </form>
     <div class="scrim" id="filter-scrim" hidden></div>
 
-    <div class="tbl-tools">
-      <button type="button" class="btn btn-quiet btn-sm" id="toggle-jenis" aria-pressed="false">Tampilkan kolom per jenis</button>
-    </div>
-
     <div class="tbl-wrap tbl-desktop">
-      <table class="tbl-kom tbl-hover" id="tbl-kom">
+      <table class="tbl-kom tbl-hover is-per-jenis" id="tbl-kom">
         <thead>
           <tr>
             <th scope="col">Komunitas</th>
@@ -129,15 +141,15 @@
               </div>
               {% else %}<span class="empty-cell">Belum ada kegiatan</span>{% endif %}
             </td>
-            <td class="num col-jenis-detail">{{ k.kg_wikilatih|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_kopdar|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_makrab|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_rapat|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_mitra|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_dana_wiki|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_hibah_buku|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_rapid_fund|default:"0" }}</td>
-            <td class="num col-jenis-detail">{{ k.kg_lainnya|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_wikilatih %} nol{% endif %}">{{ k.kg_wikilatih|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_kopdar %} nol{% endif %}">{{ k.kg_kopdar|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_makrab %} nol{% endif %}">{{ k.kg_makrab|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_rapat %} nol{% endif %}">{{ k.kg_rapat|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_mitra %} nol{% endif %}">{{ k.kg_mitra|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_dana_wiki %} nol{% endif %}">{{ k.kg_dana_wiki|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_hibah_buku %} nol{% endif %}">{{ k.kg_hibah_buku|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_rapid_fund %} nol{% endif %}">{{ k.kg_rapid_fund|default:"0" }}</td>
+            <td class="num col-jenis-detail{% if not k.kg_lainnya %} nol{% endif %}">{{ k.kg_lainnya|default:"0" }}</td>
           </tr>
           {% empty %}
           <tr><td colspan="13">
@@ -174,13 +186,22 @@
 </div>
 
 <script>
+// Tampilan tabel: per jenis (bawaan) atau ringkas. Pilihan diingat di browser ini.
 (function() {
-  var btn = document.getElementById('toggle-jenis'), tbl = document.getElementById('tbl-kom');
-  if (!btn || !tbl) return;
-  btn.addEventListener('click', function() {
-    var on = tbl.classList.toggle('is-per-jenis');
-    btn.setAttribute('aria-pressed', String(on));
-    btn.textContent = on ? 'Ringkas jadi satu kolom' : 'Tampilkan kolom per jenis';
+  var tbl = document.getElementById('tbl-kom');
+  var tombol = document.querySelectorAll('[data-tampilan]');
+  if (!tbl || !tombol.length) return;
+  var KUNCI = 'wmid-admin-komunitas-tampilan';
+  function pakai(nilai) {
+    tbl.classList.toggle('is-per-jenis', nilai !== 'ringkas');
+    tombol.forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.tampilan === nilai)); });
+  }
+  try { pakai(localStorage.getItem(KUNCI) || 'jenis'); } catch (e) { pakai('jenis'); }
+  tombol.forEach(function(b) {
+    b.addEventListener('click', function() {
+      pakai(b.dataset.tampilan);
+      try { localStorage.setItem(KUNCI, b.dataset.tampilan); } catch (e) {}
+    });
   });
 })();
 </script>

@@ -64,6 +64,19 @@ class HalamanAdminTest(AdminTestCase):
         ctx = self.client.get(f'/admin/komunitas/{self.komunitas.slug}/').context
         self.assertEqual(ctx['jenis_summary'], {'WikiLatih': 1, 'Kopdar': 2})
 
+    def test_daftar_kegiatan_menghitung_peserta_menunggu_dan_bisa_diurutkan(self):
+        lain = buat_kegiatan('Kegiatan lain')
+        for nama in ('A', 'B'):
+            KegiatanAnggota.objects.create(kegiatan=lain, member=buat_anggota(nama))
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota,
+                                       status=KegiatanAnggota.STATUS_TERVERIFIKASI)
+
+        resp = self.client.get('/admin/kegiatan/', {'sort': 'menunggu'})
+
+        baris = [(k.judul, k.peserta_count, k.peserta_menunggu) for k in resp.context['page_obj']]
+        self.assertEqual(baris, [('Kegiatan lain', 0, 2), ('Kopdar Ambon', 1, 0)])
+        self.assertNotContains(resp, 'Dari situs WMID')
+
     def test_daftar_komunitas_menghitung_per_jenis(self):
         k = self.client.get('/admin/komunitas/').context['page_obj'][0]
         self.assertEqual((k.anggota_count, k.kg_count, k.kg_kopdar, k.kg_wikilatih), (1, 1, 1, 0))
