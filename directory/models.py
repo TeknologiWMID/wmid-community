@@ -39,7 +39,6 @@ class Member(models.Model):
     groups = models.JSONField(default=list)
     total_edits_fetched = models.PositiveIntegerField(default=0)
     last_synced_at = models.DateTimeField(null=True, blank=True)
-    raw_profile = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
 
     # — Peran dalam sistem —
@@ -344,10 +343,6 @@ class KegiatanAnggota(models.Model):
 
     def __str__(self):
         return f'{self.member} — {self.kegiatan.kode} ({self.get_role_display()})'
-
-    @property
-    def role_css(self):
-        return self.role.replace('_', '-')
 
 
 class Contribution(models.Model):

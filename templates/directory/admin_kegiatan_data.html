@@ -214,12 +214,12 @@
     const active = COLUMNS.filter(c => c.checked);
     if (!active.length) { prevThead.innerHTML = ''; prevTbody.innerHTML = ''; return; }
     prevThead.innerHTML = '<tr>' + active.map(c =>
-      `<th style="padding:7px 10px;text-align:left;font-size:11px;white-space:nowrap;border-bottom:1px solid var(--c-border)">${c.label}</th>`
+      `<th style="padding:7px 10px;text-align:left;font-size:11px;white-space:nowrap;border-bottom:1px solid var(--line)">${c.label}</th>`
     ).join('') + '</tr>';
     prevTbody.innerHTML = allData.slice(0, 8).map((row, ri) =>
-      '<tr style="' + (ri % 2 ? 'background:var(--c-bg-subtle)' : '') + '">' +
+      '<tr style="' + (ri % 2 ? 'background:var(--subtle)' : '') + '">' +
       active.map(c =>
-        `<td style="padding:6px 10px;border-bottom:1px solid var(--c-border);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis">${row[c.key] ?? ''}</td>`
+        `<td style="padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis">${row[c.key] ?? ''}</td>`
       ).join('') + '</tr>'
     ).join('');
     totalSpan.textContent = `Total: ${allData.length} kegiatan`;

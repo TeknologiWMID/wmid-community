@@ -10,7 +10,6 @@ urlpatterns = [
     path('profil/', views.profile, name='profile'),
     path('profil/sinkron/', views.resync, name='resync'),
     path('profil/edit/', views.profile_edit, name='profile_edit'),
-    path('profil/kegiatan/tambah/', views.profile_kegiatan_tambah, name='profile_kegiatan_tambah'),
     path('profil/kegiatan/catat/', views.riwayat_catat, name='riwayat_catat'),
     path('profil/kegiatan/<int:entry_id>/batal/', views.riwayat_cancel, name='riwayat_cancel'),
     path('kegiatan/', views.kegiatan_list, name='kegiatan_list'),

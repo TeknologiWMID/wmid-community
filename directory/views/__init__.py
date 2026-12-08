@@ -1,5 +1,5 @@
 from .auth import email_login, logout, oauth_callback, oauth_login, register
-from .profile import index, profile, profile_edit, profile_kegiatan_tambah, resync, riwayat_catat, riwayat_cancel
+from .profile import index, profile, profile_edit, resync, riwayat_catat, riwayat_cancel
 from .admin import (
     admin_anggota,
     admin_anggota_export,

@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.test import TestCase
 
-from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, KomunitasAnggotaPending, Member
+from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, KomunitasAnggotaPending
 
 from .utils import buat_anggota, buat_kegiatan, masuk, waktu
 

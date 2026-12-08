@@ -241,7 +241,6 @@ def _handle_account_link(request, profile, linking_member_id):
     member.edit_count = profile.get('editcount', 0)
     member.groups = profile.get('groups', [])
     member.registered_at = registered_at
-    member.raw_profile = {}
     if not member.email:
         member.email = profile.get('email', '')
     member.save()

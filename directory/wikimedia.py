@@ -64,10 +64,10 @@ def fetch_profile(access_token: str) -> dict:
 def fetch_user_wikis(username: str) -> tuple:
     """
     Ambil daftar semua wiki tempat user terdaftar via CentralAuth globaluserinfo.
-    Mengembalikan (wikis_with_edits, raw_merged) di mana:
+    Mengembalikan (wikis_with_edits, global_editcount) di mana:
       - wikis_with_edits: list dict {'wiki','url','editcount'} diurutkan editcount desc,
         dibatasi MAX_WIKIS_TO_SYNC, hanya yang ada suntingan
-      - raw_merged: list mentah semua entri dari API (untuk debug)
+      - global_editcount: total suntingan global dari CentralAuth
     """
     resp = requests.get(
         META_API,
@@ -98,7 +98,7 @@ def fetch_user_wikis(username: str) -> tuple:
         if entry.get('editcount', 0) > 0
     ]
     wikis_with_edits.sort(key=lambda w: w['editcount'], reverse=True)
-    return wikis_with_edits[:MAX_WIKIS_TO_SYNC], raw_merged, global_editcount
+    return wikis_with_edits[:MAX_WIKIS_TO_SYNC], global_editcount
 
 
 def fetch_contributions_from_url(api_url: str, username: str, limit: int = CONTRIBS_PER_WIKI) -> list:
@@ -155,7 +155,7 @@ def sync_contributions(member) -> dict:
     if not username:
         return {'saved': 0, 'wikis_found': 0, 'wikis_synced': 0, 'errors': [], 'fallback': False}
 
-    wikis, raw_merged, global_editcount = fetch_user_wikis(username)
+    wikis, global_editcount = fetch_user_wikis(username)
 
     # Jika CentralAuth mengembalikan global editcount yang lebih akurat, update member
     if global_editcount > 0 and global_editcount != member.edit_count:

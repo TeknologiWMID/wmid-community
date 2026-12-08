@@ -326,8 +326,8 @@
     btnCancel.style.display = n===4 ? 'none' : '';
     [1,2,3].forEach(i => {
       const d = document.getElementById('imp-dot-'+i);
-      d.style.background = i <= n ? 'var(--c-primary)' : 'var(--c-bg-subtle)';
-      d.style.color       = i <= n ? 'var(--on-primary)' : 'var(--c-text-muted)';
+      d.style.background = i <= n ? 'var(--primary)' : 'var(--subtle)';
+      d.style.color       = i <= n ? 'var(--on-primary)' : 'var(--muted)';
       d.closest('.imp-step').classList.toggle('is-on', i <= n);
     });
     const labels = ['Langkah 1 dari 3: unggah file','Langkah 2 dari 3: cocokkan kolom','Langkah 3 dari 3: pilih peserta'];
@@ -414,7 +414,7 @@
       card.dataset.idx = i;
       card.innerHTML = `
         <div class="imp-col-card-name" title="${colName}">${colName}</div>
-        <div class="imp-col-samples">${samples.map(s=>`<span>${s.slice(0,40)}</span>`).join('') || '<span style="color:var(--c-border)">—</span>'}</div>
+        <div class="imp-col-samples">${samples.map(s=>`<span>${s.slice(0,40)}</span>`).join('') || '<span style="color:var(--line)">—</span>'}</div>
         <select class="imp-col-select">
           <option value="skip">Abaikan</option>
           <option value="nama"${def==='nama'?' selected':''}>Nama</option>

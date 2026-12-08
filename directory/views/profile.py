@@ -1,5 +1,4 @@
 import logging
-import traceback
 from datetime import date, datetime, time
 
 from django.contrib import messages
@@ -116,7 +115,6 @@ def resync(request):
     except Exception as e:
         logger.warning('Sinkronisasi suntingan gagal untuk anggota %s: %s', member.pk, e)
         messages.error(request, 'Sinkronisasi gagal. Coba lagi beberapa menit lagi.')
-        request.session['last_sync_error'] = traceback.format_exc()
     return redirect('profile')
 
 
@@ -184,10 +182,6 @@ def profile_edit(request):
         'pending_gabung':     pending_gabung,
         'pending_keluar_ids': pending_keluar_ids,
     })
-
-
-def profile_kegiatan_tambah(request):
-    return redirect('riwayat_catat')
 
 
 def riwayat_cancel(request, entry_id):
