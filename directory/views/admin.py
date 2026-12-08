@@ -679,7 +679,6 @@ def admin_kegiatan_detail(request, kode):
     return render(request, 'directory/admin_kegiatan_detail.html', {
         'member':        viewer,
         'kegiatan':      kegiatan,
-        'peserta_meta_pending': kegiatan.peserta_meta_pending.all(),
         'peserta_page':  peserta_page,
         'peserta_paginator': peserta_paginator,
         'pending_count': _pending_count(),
@@ -859,7 +858,7 @@ def admin_kegiatan_sync_meta(request, kode):
         return redirect('admin_kegiatan_detail', kode=kode)
 
     pesan = (f"{hasil['total_meta']} pendaftar publik di Event Meta: {hasil['baru']} peserta baru, "
-             f"{hasil['diverifikasi']} diverifikasi, {hasil['pending']} belum punya akun di sini")
+             f"{hasil['diverifikasi']} diverifikasi, {hasil['belum_terhubung']} belum terhubung ke akun di sini")
     if hasil['dihapus']:
         pesan += f", {hasil['dihapus']} dihapus karena batal di Meta"
     messages.success(request, pesan + '.')

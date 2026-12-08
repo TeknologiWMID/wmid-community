@@ -78,6 +78,11 @@ class Member(models.Model):
     def is_admin(self):
         return self.role == self.ROLE_ADMIN
 
+    @property
+    def belum_terhubung(self):
+        """Akun bayangan pendaftar Event Meta: orangnya belum mendaftar / menghubungkan akun Wikimedia di sini."""
+        return self.auth_method == self.AUTH_IMPORT and bool(self.wikimedia_username) and not self.wikimedia_userid
+
 
 class Komunitas(models.Model):
     JENIS_CHOICES = [
@@ -333,21 +338,6 @@ class KegiatanAnggota(models.Model):
     @property
     def role_css(self):
         return self.role.replace('_', '-')
-
-
-class KegiatanAnggotaMetaPending(models.Model):
-    """Peserta Event Meta yang belum punya akun di sini (atau belum menghubungkan akun Wikimedia).
-    Otomatis jadi peserta terverifikasi saat akun dengan username ini dihubungkan."""
-    kegiatan      = models.ForeignKey('Kegiatan', on_delete=models.CASCADE, related_name='peserta_meta_pending')
-    wiki_username = models.CharField(max_length=255)
-    created_at    = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ('kegiatan', 'wiki_username')
-        ordering = ['wiki_username']
-
-    def __str__(self):
-        return f'{self.wiki_username} — {self.kegiatan.kode} (belum terhubung)'
 
 
 class Contribution(models.Model):

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .models import KegiatanAnggota, KegiatanAnggotaMetaPending, Member
+from .models import KegiatanAnggota, KomunitasAnggota, KomunitasAnggotaPending, Member
 
 META_REST = 'https://meta.wikimedia.org/w/rest.php/campaignevents/v0'
 TIMEOUT = 15
@@ -37,19 +37,24 @@ def fetch_participants(event_id: int) -> list:
 def sync_peserta_meta(kegiatan, admin) -> dict:
     """Samakan peserta kegiatan dengan pendaftar Event Meta.
 
-    - Username yang cocok dengan anggota: jadi peserta terverifikasi (pendaftaran manual yang
-      masih menunggu ikut diverifikasi).
-    - Username tanpa akun di sini: disimpan sebagai pending, diklaim saat akunnya dihubungkan.
+    - Semua pendaftar jadi peserta terverifikasi (pendaftaran manual yang masih menunggu ikut diverifikasi).
+    - Pendaftar tanpa akun di sini dibuatkan akun bayangan (seperti impor CSV), digabung ke akun
+      aslinya saat orang itu menghubungkan akun Wikimedia.
     - Yang batal di Meta: dihapus, tapi hanya yang dulu masuk lewat Meta.
     """
     usernames = set(fetch_participants(kegiatan.meta_event_id))
     now = timezone.now()
-    hasil = {'baru': 0, 'diverifikasi': 0, 'pending': 0, 'dihapus': 0, 'total_meta': len(usernames)}
+    hasil = {'baru': 0, 'diverifikasi': 0, 'belum_terhubung': 0, 'dihapus': 0, 'total_meta': len(usernames)}
 
     members = {m.wikimedia_username: m for m in Member.objects.filter(wikimedia_username__in=usernames)}
+    for username in usernames - members.keys():
+        members[username] = Member.objects.create(
+            wikimedia_username=username, display_name=username, auth_method=Member.AUTH_IMPORT,
+        )
     existing = {ka.member_id: ka for ka in KegiatanAnggota.objects.filter(kegiatan=kegiatan, member__in=members.values())}
 
     for member in members.values():
+        hasil['belum_terhubung'] += member.belum_terhubung
         ka = existing.get(member.pk)
         if ka is None:
             KegiatanAnggota.objects.create(
@@ -63,37 +68,55 @@ def sync_peserta_meta(kegiatan, admin) -> dict:
             ka.save(update_fields=['status', 'verified_by', 'verified_at'])
             hasil['diverifikasi'] += 1
 
-    belum_terhubung = usernames - members.keys()
-    for username in belum_terhubung:
-        _, created = KegiatanAnggotaMetaPending.objects.get_or_create(kegiatan=kegiatan, wiki_username=username)
-        hasil['pending'] += created
-    KegiatanAnggotaMetaPending.objects.filter(kegiatan=kegiatan).exclude(wiki_username__in=belum_terhubung).delete()
-
     batal = (KegiatanAnggota.objects
              .filter(kegiatan=kegiatan, dari_meta=True)
              .exclude(member__wikimedia_username__in=usernames))
+    batal_member_ids = list(batal.values_list('member_id', flat=True))
     hasil['dihapus'], _ = batal.delete()
+    # Akun bayangan yang tidak lagi ikut kegiatan apa pun tidak perlu disimpan
+    (Member.objects
+     .filter(pk__in=batal_member_ids, auth_method=Member.AUTH_IMPORT, wikimedia_userid=None, email='')
+     .filter(riwayat_kegiatan=None, keanggotaan=None)
+     .delete())
 
     return hasil
 
 
-def klaim_peserta_meta(member) -> int:
-    """Pindahkan pendaftaran Event Meta yang tertunda ke riwayat anggota yang baru menghubungkan akun Wikimedia."""
-    if not member.wikimedia_username:
+def gabung_akun_bayangan(member, wiki_username: str) -> int:
+    """Akun bayangan pendaftar Event Meta dengan username ini dilebur ke akun yang baru menghubungkan
+    akun Wikimedia. Harus dipanggil sebelum username disimpan ke member (username unik).
+    Mengembalikan jumlah kegiatan dari Event Meta yang kini tercatat di riwayat member."""
+    bayangan = (Member.objects
+                .filter(wikimedia_username=wiki_username, auth_method=Member.AUTH_IMPORT, wikimedia_userid=None)
+                .exclude(pk=member.pk)
+                .first())
+    if not bayangan:
         return 0
 
-    now = timezone.now()
-    klaim = 0
+    pindah = 0
     with transaction.atomic():
-        for pending in KegiatanAnggotaMetaPending.objects.filter(wiki_username=member.wikimedia_username):
-            ka, created = KegiatanAnggota.objects.get_or_create(
-                kegiatan_id=pending.kegiatan_id, member=member,
-                defaults={'role': 'peserta', 'status': KegiatanAnggota.STATUS_TERVERIFIKASI,
-                          'dari_meta': True, 'verified_at': now},
-            )
-            if not created and ka.status == KegiatanAnggota.STATUS_MENUNGGU:
-                ka.status, ka.verified_at = KegiatanAnggota.STATUS_TERVERIFIKASI, now
-                ka.save(update_fields=['status', 'verified_at'])
-            pending.delete()
-            klaim += 1
-    return klaim
+        punya = {ka.kegiatan_id: ka for ka in member.riwayat_kegiatan.all()}
+        for ka in bayangan.riwayat_kegiatan.all():
+            milik = punya.get(ka.kegiatan_id)
+            if milik is None:
+                ka.member = member
+                ka.save(update_fields=['member'])
+                pindah += 1
+            else:
+                if milik.status == KegiatanAnggota.STATUS_MENUNGGU and ka.status == KegiatanAnggota.STATUS_TERVERIFIKASI:
+                    milik.status, milik.verified_by, milik.verified_at = ka.status, ka.verified_by, ka.verified_at
+                    milik.save(update_fields=['status', 'verified_by', 'verified_at'])
+                ka.delete()
+                pindah += 1
+
+        # Bila admin sempat memasukkan akun bayangan ke komunitas, keanggotaannya ikut pindah
+        for ko in KomunitasAnggota.objects.filter(member=bayangan):
+            if KomunitasAnggota.objects.filter(member=member, komunitas_id=ko.komunitas_id).exists():
+                ko.delete()
+            else:
+                ko.member = member
+                ko.save(update_fields=['member'])
+        KomunitasAnggotaPending.objects.filter(member=bayangan).delete()
+
+        bayangan.delete()
+    return pindah

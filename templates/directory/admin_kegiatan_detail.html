@@ -152,7 +152,8 @@
             </td>
             <td><span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#{{ p.role|role_icon }}"/></svg>{{ p.get_role_display }}</span></td>
             <td>
-              {% if p.status == 'terverifikasi' %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Terverifikasi</span>
+              {% if p.member.belum_terhubung %}<span class="st st-wait" title="Terdaftar di Event Meta, tapi belum mendaftar atau menghubungkan akun Wikimedia di situs ini"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Belum terhubung</span>
+              {% elif p.status == 'terverifikasi' %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Terverifikasi</span>
               {% elif p.status == 'ditolak' %}<span class="st st-no"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Ditolak</span>
               {% else %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Menunggu verifikasi</span>{% endif %}
             </td>
@@ -183,16 +184,6 @@
     </div>
     {% endif %}
   </section>
-
-  {% if peserta_meta_pending %}
-  <section class="card">
-    <h2 class="detail-section-title">Pendaftar Event Meta belum terhubung <span>{{ peserta_meta_pending|length }} orang</span></h2>
-    <p class="meta">Mereka mendaftar di Event Meta tapi belum punya akun di sini, atau belum menghubungkan akun Wikimedia. Begitu akun dengan username ini dihubungkan, kegiatan ini otomatis masuk riwayatnya sebagai peserta terverifikasi.</p>
-    <div class="chips" style="margin-top:12px">
-      {% for p in peserta_meta_pending %}<span class="chip chip-sm"><span class="code">@{{ p.wiki_username }}</span></span>{% endfor %}
-    </div>
-  </section>
-  {% endif %}
 </div>
 
 <div id="imp-modal" class="sheet-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="imp-title">
