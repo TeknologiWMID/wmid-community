@@ -1,0 +1,40 @@
+{% extends "directory/base.html" %}
+{% block title %}Followers dan catatan · Media sosial · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block content %}
+<div class="page-content page-form">
+  {% include "directory/_admin_nav.html" %}
+  <a href="{% url 'admin_medsos' %}?bulan={{ bulan|date:'Y-m' }}#kom-{{ komunitas.pk }}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Catatan media sosial</a>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ komunitas.nama_komunitas }}</h1>
+      <p class="page-sub">Followers dan catatan konten {{ bulan|date:"F Y" }}</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-field">
+        <label class="form-label" for="c-followers">Followers akhir bulan <span class="opt">(opsional)</span></label>
+        <input type="text" id="c-followers" name="followers" inputmode="numeric" value="{{ rekap.followers|default_if_none:'' }}" style="max-width:220px">
+        <p class="form-hint">Kenaikan dihitung otomatis dari followers bulan sebelumnya.</p>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="c-komunitas">Catatan konten Tim Komunitas <span class="opt">(opsional)</span></label>
+        <textarea id="c-komunitas" name="catatan_komunitas" rows="6" placeholder="(+) yang sudah bagus&#10;(-) yang perlu diperbaiki">{{ rekap.catatan_komunitas|default:'' }}</textarea>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="c-komunikasi">Catatan konten Tim Komunikasi <span class="opt">(opsional)</span></label>
+        <textarea id="c-komunikasi" name="catatan_komunikasi" rows="6">{{ rekap.catatan_komunikasi|default:'' }}</textarea>
+      </div>
+      <div style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary">Simpan</button>
+        <a href="{% url 'admin_medsos' %}?bulan={{ bulan|date:'Y-m' }}#kom-{{ komunitas.pk }}" class="btn btn-secondary">Batal</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

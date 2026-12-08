@@ -1,0 +1,55 @@
+{% extends "directory/base.html" %}
+{% block title %}Akun media sosial · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  {% include "directory/_admin_nav.html" %}
+  <a href="{% url 'admin_medsos' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Catatan media sosial</a>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Akun media sosial</h1>
+      <p class="page-sub">Komunitas yang punya akun di sini muncul di tabel catatan media sosial.</p>
+    </div>
+    <div class="page-header-actions">
+      <a href="{% url 'admin_medsos_akun_tambah' %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>Tambah akun</a>
+    </div>
+  </div>
+
+  <section class="card card-flush">
+    {% if akun_list %}
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Komunitas</th>
+            <th scope="col">Platform</th>
+            <th scope="col">Nama akun</th>
+            <th scope="col">Profil</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in akun_list %}
+          <tr>
+            <td><strong>{{ a.komunitas.nama_komunitas }}</strong></td>
+            <td>{{ a.get_platform_display }}</td>
+            <td>{{ a.nama_akun }}</td>
+            <td>{% if a.tautan %}<a href="{{ a.tautan }}" target="_blank" rel="noopener">Buka profil<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a>{% else %}<span class="empty-cell">Belum ada</span>{% endif %}</td>
+            <td style="text-align:right"><a href="{% url 'admin_medsos_akun_ubah' a.pk %}" class="btn btn-secondary btn-sm">Ubah</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <strong>Belum ada akun media sosial komunitas.</strong>
+      <p>Daftarkan akun Instagram, Facebook, atau platform lain milik komunitas.</p>
+      <a href="{% url 'admin_medsos_akun_tambah' %}" class="btn btn-primary">Daftarkan akun</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

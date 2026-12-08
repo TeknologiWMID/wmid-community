@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <a href="{% url 'admin_anggota' %}" class="anav-link {% if active_admin == 'anggota' %}is-active{% endif %}" {% if active_admin == 'anggota' %}aria-current="page"{% endif %}>Anggota</a>
     <a href="{% url 'admin_komunitas' %}" class="anav-link {% if active_admin == 'komunitas' %}is-active{% endif %}" {% if active_admin == 'komunitas' %}aria-current="page"{% endif %}>Komunitas</a>
     <a href="{% url 'admin_kegiatan_data' %}" class="anav-link {% if active_admin == 'kegiatan' %}is-active{% endif %}" {% if active_admin == 'kegiatan' %}aria-current="page"{% endif %}>Kegiatan</a>
+    <a href="{% url 'admin_medsos' %}" class="anav-link {% if active_admin == 'medsos' %}is-active{% endif %}" {% if active_admin == 'medsos' %}aria-current="page"{% endif %}>Media sosial</a>
     <a href="{% url 'admin_verifikasi' %}" class="anav-link {% if active_admin == 'verifikasi' %}is-active{% endif %}" {% if active_admin == 'verifikasi' %}aria-current="page"{% endif %}>
       Verifikasi{% if pending_count %} <span class="count-pill" aria-label="{{ pending_count }} menunggu">{{ pending_count }}</span>{% endif %}
     </a>

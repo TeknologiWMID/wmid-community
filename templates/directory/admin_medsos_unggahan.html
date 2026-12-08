@@ -1,0 +1,95 @@
+{% extends "directory/base.html" %}
+{% block title %}{% if unggahan %}Ubah unggahan{% else %}Tambah unggahan{% endif %} · Media sosial · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block content %}
+<div class="page-content page-form">
+  {% include "directory/_admin_nav.html" %}
+  <a href="{% url 'admin_medsos' %}?bulan={{ tanggal|date:'Y-m' }}{% if komunitas_pilihan %}#kom-{{ komunitas_pilihan }}{% endif %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Catatan media sosial</a>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{% if unggahan %}Ubah unggahan{% else %}Tambah unggahan{% endif %}</h1>
+      <p class="page-sub">Unggahan masuk ke bulan sesuai tanggalnya.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="u-komunitas">Komunitas</label>
+          <select id="u-komunitas" name="komunitas" required onchange="tampilkanTautan()">
+            <option value="" data-platform="{{ platform_bawaan }}">Pilih komunitas</option>
+            {% for k, plat in komunitas_all %}<option value="{{ k.pk }}" data-platform="{{ plat }}" {% if k.pk == komunitas_pilihan %}selected{% endif %}>{{ k.nama_komunitas }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="u-tanggal">Tanggal unggah</label>
+          <input type="date" id="u-tanggal" name="tanggal" value="{{ tanggal|date:'Y-m-d' }}" required>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="u-judul">Judul unggahan</label>
+        <input type="text" id="u-judul" name="judul" maxlength="255" value="{{ isian.judul|default:'' }}" placeholder="Misalnya Flyer WikiLatih Wikipedia" required>
+      </div>
+      <fieldset class="form-field" style="border:0;padding:0;margin-inline:0">
+        <legend class="form-label" style="padding:0;margin-bottom:6px">Tautan postingan <span class="opt">(isi platform tempat postingan ini terbit)</span></legend>
+        {% for val, label in platform_choices %}
+        <div class="tautan-platform" data-platform="{{ val }}" style="display:grid;grid-template-columns:110px 1fr;gap:var(--s-2);align-items:center;margin-bottom:var(--s-2)">
+          <label for="u-tautan-{{ val }}" style="font-size:var(--t-14);font-weight:700">{{ label }}</label>
+          <input type="url" id="u-tautan-{{ val }}" name="tautan_{{ val }}" maxlength="500" value="{% for p, url in isian.tautan.items %}{% if p == val %}{{ url }}{% endif %}{% endfor %}" placeholder="https://...">
+        </div>
+        {% endfor %}
+      </fieldset>
+      <div class="form-field">
+        <label class="form-label" for="u-jenis">Jenis konten <span class="opt">(opsional)</span></label>
+        <input type="text" id="u-jenis" name="jenis_konten" list="saran-jenis" maxlength="100" value="{{ isian.jenis_konten|default:'' }}" placeholder="Pilih atau tulis sendiri">
+        <datalist id="saran-jenis">{% for j in saran_jenis %}<option value="{{ j }}">{% endfor %}</datalist>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="u-likes">Likes</label>
+          <input type="number" id="u-likes" name="likes" min="0" inputmode="numeric" value="{{ isian.likes|default:0 }}">
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="u-komentar">Komentar</label>
+          <input type="number" id="u-komentar" name="komentar" min="0" inputmode="numeric" value="{{ isian.komentar|default:0 }}">
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="u-interaksi">Interaksi admin <span class="opt">(opsional)</span></label>
+        <input type="text" id="u-interaksi" name="interaksi_admin" maxlength="255" value="{{ isian.interaksi_admin|default:'' }}" placeholder="Misalnya 6 likes admin, 1 balasan komentar">
+      </div>
+      <div style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary">{% if unggahan %}Simpan perubahan{% else %}Simpan unggahan{% endif %}</button>
+        <a href="{% url 'admin_medsos' %}?bulan={{ tanggal|date:'Y-m' }}{% if komunitas_pilihan %}#kom-{{ komunitas_pilihan }}{% endif %}" class="btn btn-secondary">Batal</a>
+      </div>
+    </form>
+  </section>
+
+  {% if unggahan %}
+  <section class="card">
+    <h2>Hapus unggahan</h2>
+    <form method="post" style="margin-top:var(--s-3)">
+      {% csrf_token %}
+      <button type="submit" name="aksi" value="hapus" class="btn btn-danger-quiet"
+              onclick="confirmHapus(event, 'Unggahan ini hilang dari catatan dan tidak bisa dikembalikan.', 'Hapus unggahan?', 'Hapus unggahan')"><svg class="ico" aria-hidden="true"><use href="#i-hapus"/></svg>Hapus unggahan</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+<script>
+  // Tampilkan isian tautan sesuai akun yang dimiliki komunitas terpilih; isian yang sudah terisi tetap tampil
+  function tampilkanTautan() {
+    const sel = document.getElementById('u-komunitas');
+    const punya = sel.selectedOptions[0].dataset.platform.split(' ');
+    document.querySelectorAll('.tautan-platform').forEach(el => {
+      el.hidden = !punya.includes(el.dataset.platform) && !el.querySelector('input').value;
+      el.style.display = el.hidden ? 'none' : 'grid';
+    });
+  }
+  tampilkanTautan();
+</script>
+{% endblock %}

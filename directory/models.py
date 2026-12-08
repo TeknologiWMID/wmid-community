@@ -358,3 +358,80 @@ class Contribution(models.Model):
 
     def __str__(self):
         return f'{self.member.wikimedia_username} — {self.title}'
+
+
+class AkunMedsos(models.Model):
+    """Akun media sosial milik sebuah komunitas, dipantau tim komunitas WMID."""
+    PLATFORM_CHOICES = [
+        ('instagram', 'Instagram'),
+        ('facebook',  'Facebook'),
+        ('x',         'X (Twitter)'),
+        ('tiktok',    'TikTok'),
+        ('youtube',   'YouTube'),
+        ('threads',   'Threads'),
+        ('linkedin',  'LinkedIn'),
+        ('lainnya',   'Lainnya'),
+    ]
+
+    komunitas  = models.ForeignKey('Komunitas', on_delete=models.CASCADE, related_name='akun_medsos')
+    platform   = models.CharField(max_length=20, choices=PLATFORM_CHOICES)
+    nama_akun  = models.CharField(max_length=100)
+    tautan     = models.URLField(max_length=500, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['komunitas__nama_komunitas', 'platform']
+        constraints = [
+            models.UniqueConstraint(fields=['komunitas', 'platform', 'nama_akun'], name='akun_medsos_unik'),
+        ]
+
+    def __str__(self):
+        return f'{self.komunitas} · {self.get_platform_display()} {self.nama_akun}'
+
+
+class RekapMedsos(models.Model):
+    """Catatan bulanan satu komunitas: followers dan masukan internal untuk sesama staf."""
+    komunitas          = models.ForeignKey('Komunitas', on_delete=models.CASCADE, related_name='rekap_medsos')
+    bulan              = models.DateField()  # selalu tanggal 1
+    followers          = models.PositiveIntegerField(null=True, blank=True)
+    catatan_komunitas  = models.TextField(blank=True, default='')
+    catatan_komunikasi = models.TextField(blank=True, default='')
+    diubah_oleh        = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
+                                           related_name='rekap_medsos_diubah')
+    updated_at         = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-bulan']
+        constraints = [models.UniqueConstraint(fields=['komunitas', 'bulan'], name='rekap_medsos_unik')]
+
+    def __str__(self):
+        return f'{self.komunitas} · {self.bulan:%Y-%m}'
+
+
+class UnggahanMedsos(models.Model):
+    """Satu unggahan komunitas. Masuk ke rekap bulan sesuai tanggalnya; bisa terbit di beberapa platform."""
+    komunitas       = models.ForeignKey('Komunitas', on_delete=models.CASCADE, related_name='unggahan_medsos')
+    tanggal         = models.DateField()
+    judul           = models.CharField(max_length=255)
+    # Tautan postingan per platform, misalnya {"instagram": "https://...", "facebook": "https://..."}
+    tautan          = models.JSONField(default=dict, blank=True)
+    jenis_konten    = models.CharField(max_length=100, blank=True, default='')
+    likes           = models.PositiveIntegerField(default=0)
+    komentar        = models.PositiveIntegerField(default=0)
+    # Tanggapan admin akun ke audiens, misalnya "6 likes admin, 1 balasan komentar"
+    interaksi_admin = models.CharField(max_length=255, blank=True, default='')
+    dibuat_oleh     = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
+                                        related_name='unggahan_medsos_dibuat')
+    created_at      = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['tanggal', 'pk']
+
+    def __str__(self):
+        return f'{self.komunitas} · {self.tanggal} {self.judul}'
+
+    @property
+    def daftar_tautan(self):
+        """[(label platform, url)] menurut urutan platform."""
+        label = dict(AkunMedsos.PLATFORM_CHOICES)
+        return [(label[p], self.tautan[p]) for p in label if self.tautan.get(p)]

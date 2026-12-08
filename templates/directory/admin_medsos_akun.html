@@ -1,0 +1,65 @@
+{% extends "directory/base.html" %}
+{% block title %}{% if akun.pk %}Ubah akun{% else %}Tambah akun{% endif %} · Media sosial · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block content %}
+<div class="page-content page-form">
+  {% include "directory/_admin_nav.html" %}
+  <a href="{% url 'admin_medsos_akun_daftar' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Semua akun</a>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{% if akun.pk %}Ubah akun media sosial{% else %}Tambah akun media sosial{% endif %}</h1>
+      <p class="page-sub">Akun milik komunitas yang unggahannya dicatat tim komunitas WMID.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="a-komunitas">Komunitas</label>
+          <select id="a-komunitas" name="komunitas" required>
+            <option value="">Pilih komunitas</option>
+            {% for k in komunitas_all %}<option value="{{ k.pk }}" {% if k.pk == komunitas_pilihan %}selected{% endif %}>{{ k.nama_komunitas }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="a-platform">Platform</label>
+          <select id="a-platform" name="platform" required>
+            <option value="">Pilih platform</option>
+            {% for val, label in platform_choices %}<option value="{{ val }}" {% if akun.platform == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="a-nama">Nama akun</label>
+          <input type="text" id="a-nama" name="nama_akun" maxlength="100" value="{{ akun.nama_akun|default:'' }}" placeholder="@wikimediabandung" required>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="a-tautan">Tautan profil <span class="opt">(opsional)</span></label>
+          <input type="url" id="a-tautan" name="tautan" maxlength="500" value="{{ akun.tautan|default:'' }}" placeholder="https://www.instagram.com/...">
+        </div>
+      </div>
+      <div style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary">{% if akun.pk %}Simpan perubahan{% else %}Tambah akun{% endif %}</button>
+        <a href="{% url 'admin_medsos_akun_daftar' %}" class="btn btn-secondary">Batal</a>
+      </div>
+    </form>
+  </section>
+
+  {% if akun.pk %}
+  <section class="card">
+    <h2>Hapus akun</h2>
+    <p class="meta" style="margin:var(--s-2) 0 var(--s-4)">Unggahan dan catatan komunitas tetap tersimpan. Tautan profil akun ini saja yang hilang dari tabel.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" name="aksi" value="hapus" class="btn btn-danger-quiet"
+              onclick="confirmHapus(event, 'Unggahan dan catatan komunitas tetap tersimpan.', 'Hapus akun {{ akun.nama_akun|escapejs }}?', 'Hapus akun')"><svg class="ico" aria-hidden="true"><use href="#i-hapus"/></svg>Hapus akun</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -21,6 +21,11 @@ from .admin import (
     admin_komunitas_export,
     admin_komunitas_detail,
     admin_komunitas_edit,
+    admin_medsos,
+    admin_medsos_akun,
+    admin_medsos_akun_daftar,
+    admin_medsos_catatan,
+    admin_medsos_unggahan,
 )
 from .komunitas import (
     komunitas_detail,

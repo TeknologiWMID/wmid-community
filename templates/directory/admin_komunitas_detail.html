@@ -52,6 +52,14 @@
       <span class="detail-val">{% if komunitas.narahubung %}<a href="{% url 'admin_anggota_detail' komunitas.narahubung.pk %}" style="font-weight:700">{{ komunitas.narahubung.display_label }}</a>{% else %}Belum ditentukan{% endif %}</span>
     </div>
     <div class="detail-row"><span class="detail-key">Deskripsi</span><span class="detail-val">{{ komunitas.deskripsi|default:"Belum ada deskripsi." }}</span></div>
+    <div class="detail-row">
+      <span class="detail-key">Media sosial</span>
+      <span class="detail-val">
+        {% for m in komunitas.akun_medsos.all %}<a href="{% url 'admin_medsos_akun_ubah' m.pk %}">{{ m.get_platform_display }} · {{ m.nama_akun }}</a>{% if not forloop.last %}<br>{% endif %}
+        {% empty %}<span class="muted">Belum dicatat.</span>{% endfor %}
+        <a href="{% url 'admin_medsos_akun_tambah' %}?komunitas={{ komunitas.pk }}" class="link-btn" style="display:flex;padding:0">Tambah akun</a>
+      </span>
+    </div>
     <div class="detail-row"><span class="detail-key">Slug</span><span class="detail-val"><code>{{ komunitas.slug }}</code></span></div>
     <div class="detail-row"><span class="detail-key">Terakhir disinkronkan</span><span class="detail-val">{{ komunitas.synced_at|date:"d M Y, H.i" }}</span></div>
   </section>

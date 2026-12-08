@@ -1,0 +1,9 @@
+<form method="get" class="bulan-nav" aria-label="Pilih bulan">
+  {% for nama, nilai in request.GET.items %}{% if nama != 'bulan' %}<input type="hidden" name="{{ nama }}" value="{{ nilai }}">{% endif %}{% endfor %}
+  <a href="?bulan={{ bulan_lalu|date:'Y-m' }}" class="icon-btn" aria-label="Bulan sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg></a>
+  <label class="sr-only" for="pilih-bulan">Bulan</label>
+  <select id="pilih-bulan" name="bulan" onchange="this.form.submit()">
+    {% for b in pilihan_bulan %}<option value="{{ b|date:'Y-m' }}" {% if b == bulan %}selected{% endif %}>{{ b|date:"F Y" }}</option>{% endfor %}
+  </select>
+  <a href="?bulan={{ bulan_depan|date:'Y-m' }}" class="icon-btn" aria-label="Bulan berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></a>
+</form>

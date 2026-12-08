@@ -1,0 +1,169 @@
+{% extends "directory/base.html" %}
+{% load directory_tags %}
+{% block title %}Media sosial · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block head %}
+{% include "directory/_medsos_style.html" %}
+<style>
+  /* Tabel seperti spreadsheet catatan media sosial: satu blok per komunitas, satu baris per unggahan */
+  .tbl-medsos { table-layout: fixed; min-width: 1440px; font-size: var(--t-13); line-height: 1.45; }
+  .tbl-medsos th, .tbl-medsos td { padding: 8px 9px; vertical-align: top; overflow-wrap: anywhere; }
+  .tbl-medsos th { white-space: normal; overflow-wrap: normal; vertical-align: middle; }
+  /* Baris unggahan ke-2 dst. berakhir di kolom Interaksi admin, jadi garis kanannya tetap perlu */
+  .tbl-medsos tbody tr:not(:first-child) > :last-child { border-right-width: 1px; }
+  .tbl-medsos tbody tr:first-child > * { border-top: 1px solid var(--line-strong); }
+  .tbl-medsos tbody:first-of-type tr:first-child > * { border-top: 0; }
+  .tbl-medsos .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .kom-nama { display:block; font-weight: 800; font-size: var(--t-14); color: var(--ink); }
+  .kom-platform { display:flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+  .kom-platform a { display:inline-flex; align-items:center; gap: 3px; font-weight: 700; }
+  .kom-aksi { display:inline-block; margin-top: var(--s-3); font-weight: 700; font-size: var(--t-12); }
+  .sel-ubah { display:flex; gap: 4px; align-items: flex-start; }
+  .sel-ubah > div { flex: 1; min-width: 0; }
+  .unggahan-baris { display:flex; gap: 6px; align-items: flex-start; }
+  .unggahan-baris > div { flex: 1; min-width: 0; }
+  .unggahan-baris .tgl { color: var(--muted); white-space: nowrap; }
+  .unggahan-baris .judul { font-weight: 600; color: var(--ink); }
+  .tautan-post { display:flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-size: var(--t-12); }
+  .tautan-post a { display:inline-flex; align-items:center; gap: 2px; font-weight: 700; text-decoration: none; }
+  .tautan-post a:hover { text-decoration: underline; }
+  .ubah-kecil { flex-shrink: 0; width: 28px; height: 28px; display:grid; place-items:center; border-radius: var(--r-control); color: var(--muted); }
+  .ubah-kecil:hover { background: var(--subtle); color: var(--primary); }
+  .ubah-kecil .ico { width: 15px; height: 15px; }
+  .jumlah { font-size: var(--t-18); font-weight: 800; }
+  .catatan { white-space: pre-line; color: var(--ink-2); }
+  .tulis { font-size: var(--t-12); font-weight: 700; }
+  .tbl-medsos tfoot td { font-weight: 800; background: var(--subtle); border-top: 1px solid var(--line-strong); border-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  {% include "directory/_admin_nav.html" %}
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Media sosial</h1>
+      <p class="page-sub">Catatan unggahan dan masukan konten media sosial komunitas, {{ bulan|date:"F Y" }}</p>
+    </div>
+    <div class="page-header-actions">
+      {% include "directory/_medsos_bulan.html" %}
+      <a href="{% url 'admin_medsos_akun_daftar' %}" class="btn btn-secondary">Kelola akun</a>
+    </div>
+  </div>
+
+  <section class="card card-flush" aria-label="Catatan media sosial {{ bulan|date:'F Y' }}">
+    <form method="get" class="filter-form" role="search">
+      <input type="hidden" name="bulan" value="{{ bulan|date:'Y-m' }}">
+      <div class="form-field input-icon">
+        <label class="sr-only" for="f-q">Cari komunitas atau akun</label>
+        <svg class="ico" aria-hidden="true"><use href="#i-cari"/></svg>
+        <input type="search" id="f-q" name="q" value="{{ q }}" placeholder="Cari komunitas atau akun" autocomplete="off" oninput="adminSearch(this.form)">
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="f-komunitas">Komunitas</label>
+        <select id="f-komunitas" name="komunitas" onchange="this.form.submit()">
+          <option value="">Semua komunitas</option>
+          {% for k in komunitas_pilihan %}<option value="{{ k.pk }}" {% if k.pk == komunitas_id %}selected{% endif %}>{{ k.nama_komunitas }}</option>{% endfor %}
+        </select>
+      </div>
+    </form>
+
+    {% if komunitas_list %}
+    <div class="tbl-wrap">
+      <table class="tbl-medsos">
+        <colgroup>
+          <col style="width:13%"><col style="width:22%"><col style="width:10%"><col style="width:5%"><col style="width:6%">
+          <col style="width:9%"><col style="width:6%"><col style="width:7%"><col style="width:11%"><col style="width:11%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Komunitas</th>
+            <th scope="col">Detail unggahan</th>
+            <th scope="col">Jenis konten</th>
+            <th scope="col" class="num">Likes</th>
+            <th scope="col" class="num">Komentar</th>
+            <th scope="col">Interaksi admin</th>
+            <th scope="col" class="num">Jumlah unggahan</th>
+            <th scope="col" class="num">Kenaikan followers</th>
+            <th scope="col">Catatan konten Tim Komunitas</th>
+            <th scope="col">Catatan konten Tim Komunikasi</th>
+          </tr>
+        </thead>
+        {% for k in komunitas_list %}
+        {% with baris=k.unggahan_bulan|length|default:1 r=k.rekap_bulan %}
+        <tbody id="kom-{{ k.pk }}">
+          {# Komunitas tanpa unggahan tetap satu baris: daftar kosong diganti satu penanda "-" #}
+          {% for u in k.unggahan_bulan|default:"-" %}
+          <tr>
+            {% if forloop.first %}
+            <td rowspan="{{ baris }}">
+              <span class="kom-nama">{{ k.nama_komunitas }}</span>
+              <div class="kom-platform">
+                {% for a in k.akun_urut %}{% if a.tautan %}<a href="{{ a.tautan }}" target="_blank" rel="noopener" title="{{ a.nama_akun }}">{{ a.get_platform_display }}<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a>{% else %}<span>{{ a.get_platform_display }}</span>{% endif %}{% endfor %}
+              </div>
+              <a class="kom-aksi" href="{% url 'admin_medsos_unggahan_tambah' %}?komunitas={{ k.pk }}&amp;bulan={{ bulan|date:'Y-m' }}">+ Tambah unggahan</a>
+            </td>
+            {% endif %}
+
+            {% if u == "-" %}
+            <td colspan="5"><span class="empty-cell">Belum ada unggahan bulan ini.</span></td>
+            {% else %}
+            <td>
+              <div class="unggahan-baris">
+                <div>
+                  <span class="tgl">{{ u.tanggal|date:"j M" }}:</span>
+                  <span class="judul">{{ u.judul }}</span>
+                  {% if u.tautan %}<div class="tautan-post">{% for label, url in u.daftar_tautan %}<a href="{{ url }}" target="_blank" rel="noopener" aria-label="Buka unggahan {{ u.judul }} di {{ label }}">{{ label }}<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a>{% endfor %}</div>{% endif %}
+                </div>
+                <a class="ubah-kecil" href="{% url 'admin_medsos_unggahan_ubah' u.pk %}" aria-label="Ubah unggahan {{ u.judul }}" title="Ubah"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg></a>
+              </div>
+            </td>
+            <td>{{ u.jenis_konten }}</td>
+            <td class="num{% if not u.likes %} nol{% endif %}">{{ u.likes }}</td>
+            <td class="num{% if not u.komentar %} nol{% endif %}">{{ u.komentar }}</td>
+            <td class="meta" style="font-size:inherit">{{ u.interaksi_admin }}</td>
+            {% endif %}
+
+            {% if forloop.first %}
+            <td rowspan="{{ baris }}" class="num"><span class="jumlah{% if not k.unggahan_bulan %} nol{% endif %}">{{ k.unggahan_bulan|length }}</span></td>
+            <td rowspan="{{ baris }}" class="num">
+              {% if k.followers is not None %}
+              <div class="jumlah">{% include "directory/_medsos_kenaikan.html" with n=k.kenaikan %}</div>
+              <a class="meta" style="font-size:inherit" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}" title="Ubah followers">{{ k.followers }} followers</a>
+              {% else %}
+              <a class="tulis" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}">Isi followers</a>
+              {% endif %}
+            </td>
+            <td rowspan="{{ baris }}">{% if r.catatan_komunitas %}<div class="sel-ubah"><div class="catatan">{{ r.catatan_komunitas }}</div><a class="ubah-kecil" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}" aria-label="Ubah catatan Tim Komunitas" title="Ubah"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg></a></div>{% else %}<a class="tulis" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}">Tulis catatan</a>{% endif %}</td>
+            <td rowspan="{{ baris }}">{% if r.catatan_komunikasi %}<div class="sel-ubah"><div class="catatan">{{ r.catatan_komunikasi }}</div><a class="ubah-kecil" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}" aria-label="Ubah catatan Tim Komunikasi" title="Ubah"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg></a></div>{% else %}<a class="tulis" href="{% url 'admin_medsos_catatan' k.pk %}?bulan={{ bulan|date:'Y-m' }}">Tulis catatan</a>{% endif %}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endwith %}
+        {% endfor %}
+        <tfoot>
+          <tr>
+            <td colspan="10">Total {{ komunitas_list|length }} komunitas</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    {% elif q or komunitas_id %}
+    <div class="empty-state">
+      <strong>Tidak ada komunitas yang cocok.</strong>
+      <p>Coba kata kunci lain, atau hapus saringan.</p>
+      <a href="{% url 'admin_medsos' %}?bulan={{ bulan|date:'Y-m' }}" class="btn btn-secondary">Hapus saringan</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <strong>Belum ada akun media sosial komunitas.</strong>
+      <p>Daftarkan dulu akun Instagram, Facebook, atau platform lain milik komunitas. Setelah itu unggahan bisa dicatat setiap bulan.</p>
+      <a href="{% url 'admin_medsos_akun_tambah' %}" class="btn btn-primary">Daftarkan akun</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

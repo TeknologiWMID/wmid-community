@@ -9,5 +9,12 @@ from .kegiatan import (
     admin_kegiatan_tambah,
 )
 from .komunitas import admin_komunitas, admin_komunitas_detail, admin_komunitas_edit, admin_komunitas_export
+from .medsos import (
+    admin_medsos,
+    admin_medsos_akun,
+    admin_medsos_akun_daftar,
+    admin_medsos_catatan,
+    admin_medsos_unggahan,
+)
 from .ringkasan import admin_dashboard
 from .verifikasi import admin_kegiatan_assign, admin_kegiatan_list, admin_kegiatan_verify, admin_komunitas_verify
