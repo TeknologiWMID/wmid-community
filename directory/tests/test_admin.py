@@ -53,9 +53,12 @@ class HalamanAdminTest(AdminTestCase):
                 self.assertRedirects(self.client.get(url), '/', fetch_redirect_response=False)
 
     def test_ringkasan_menghitung_data(self):
+        Member.objects.create(email='impor@contoh.org', auth_method=Member.AUTH_IMPORT)
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota)
         ctx = self.client.get('/admin/').context
-        self.assertEqual((ctx['total_anggota'], ctx['total_komunitas'], ctx['total_kegiatan']), (2, 1, 1))
-        self.assertEqual(ctx['chart_avail'], [2, 0, 0])
+        self.assertEqual((ctx['total_sukarelawan'], ctx['total_impor'], ctx['komunitas_aktif']), (2, 1, 1))
+        self.assertEqual((ctx['menunggu_kegiatan'], ctx['menunggu_komunitas']), (1, 0))
+        self.assertEqual(ctx['avail_aktif'], 2)
         self.assertEqual(len(ctx['chart_labels']), 12)
 
     def test_detail_komunitas_meringkas_jenis_kegiatan(self):

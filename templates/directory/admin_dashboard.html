@@ -6,52 +6,82 @@
 {% block head %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-  .queue-banner { display:flex; align-items:center; gap: var(--s-4); flex-wrap: wrap; padding: var(--s-4) var(--s-5); border-radius: var(--r-card); background: var(--primary-soft); margin-bottom: var(--s-6); }
-  .queue-banner p { flex: 1 1 240px; font-weight: 600; }
-  .queue-banner b { font-size: var(--t-22); font-weight: 800; margin-right: 4px; font-variant-numeric: tabular-nums; }
-  .queue-ok { display:flex; align-items:center; gap: var(--s-2); color: var(--muted); font-size: var(--t-14); margin-bottom: var(--s-6); }
-  .queue-ok .ico { color: var(--success); }
+  .dash { display:grid; gap: var(--s-6); }
+  .dash .card + .card { margin-top: 0; }
+  .dash-2 { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6); }
+  .panel-head { display:flex; align-items:flex-start; justify-content:space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+  .panel-head .meta { margin-top: 2px; }
 
-  .quick { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .quick a { display:grid; gap: 2px; padding: var(--s-5) var(--s-6); color: var(--ink); text-decoration: none; border-left: 1px solid var(--line); }
-  .quick a:first-child { border-left: 0; }
-  .quick a:hover { background: var(--subtle); }
-  .quick b { font-size: var(--t-28); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .quick .q-name { font-weight: 800; display:flex; align-items:center; gap: 4px; }
-  .quick .q-name .ico { width: 16px; height: 16px; color: var(--primary); }
-  .quick .q-desc { font-size: var(--t-13); color: var(--muted); }
+  /* Perlu ditangani */
+  .tugas { list-style: none; margin: 0; padding: 0; }
+  .tugas li { display:grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: var(--s-4); align-items:center; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+  .tugas li:first-child { border-top: 0; padding-top: 0; }
+  .tugas li:last-child { padding-bottom: 0; }
+  .tugas-ikon { width: 40px; height: 40px; border-radius: var(--r-control); display:grid; place-items:center; background: var(--subtle); color: var(--ink-2); }
+  .tugas-ikon .ico { width: 20px; height: 20px; }
+  .tugas b { display:block; }
+  .tugas .meta { font-size: var(--t-13); }
+  .tugas-angka { font-size: var(--t-22); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: right; }
+  .tugas li.is-nol .tugas-angka { color: var(--line-strong); }
+  .tugas li.is-penting .tugas-ikon { background: var(--accent); color: var(--on-accent); }
+  .beres { display:flex; align-items:center; gap: var(--s-3); color: var(--ink-2); }
+  .beres .cap { width: 40px; height: 40px; }
 
-  .dash-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-5); }
-  .dash-grid .card + .card { margin-top: 0; }
-  .chart-box { position: relative; height: 220px; margin-top: var(--s-3); }
+  /* Angka utama */
+  .angka { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .angka a { display:grid; gap: 2px; align-content: start; padding: var(--s-5) var(--s-6); color: var(--ink); text-decoration: none; border-left: 1px solid var(--line); }
+  .angka a:first-child { border-left: 0; }
+  .angka a:hover { background: var(--subtle); }
+  .angka .a-nama { font-size: var(--t-14); font-weight: 700; color: var(--ink-2); }
+  .angka b { font-size: var(--t-28); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .angka .a-ket { font-size: var(--t-13); color: var(--muted); }
 
-  .avail-bar { display:flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--subtle); margin: var(--s-4) 0 var(--s-3); }
+  .chart-box { position: relative; height: 230px; }
+
+  /* Daftar kecil */
+  .mini-list { list-style: none; margin: 0; padding: 0; }
+  .mini-list li { display:flex; align-items:center; gap: var(--s-3); padding: 10px 0; border-top: 1px solid var(--line); }
+  .mini-list li:first-child { border-top: 0; padding-top: 0; }
+  .mini-list .ml-main { flex: 1; min-width: 0; }
+  .mini-list .ml-main a, .mini-list .ml-main .judul { font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+  .mini-list .ml-main a:hover { text-decoration: underline; }
+  .mini-list .ml-end { font-size: var(--t-13); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+  .mini-list .ml-end b { display:block; font-size: var(--t-16); color: var(--ink); }
+  .tgl { width: 44px; flex-shrink: 0; text-align: center; border-radius: var(--r-control); background: var(--subtle); padding: 4px 0; line-height: 1.15; }
+  .tgl b { display:block; font-size: var(--t-16); font-weight: 800; }
+  .tgl span { font-size: var(--t-12); color: var(--muted); font-weight: 700; }
+
+  /* Jenis kegiatan: batang mendatar satu warna */
+  .batang { list-style: none; margin: 0; padding: 0; display:grid; gap: var(--s-3); }
+  .batang li { display:grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr) 3ch; gap: var(--s-3); align-items:center; font-size: var(--t-14); }
+  .batang .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .batang .jalur { height: 10px; border-radius: 5px; background: var(--subtle); overflow: hidden; }
+  .batang .isi { display:block; height: 100%; border-radius: 5px; background: var(--primary); min-width: 4px; }
+  .batang b { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Ketersediaan */
+  .avail-bar { display:flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; background: var(--subtle); margin-bottom: var(--s-4); }
   .avail-bar span { display:block; height: 100%; }
   .avail-bar .b-aktif { background: var(--success); }
   .avail-bar .b-sibuk { background: var(--busy); }
   .avail-bar .b-tidak { background: var(--idle); }
-  .avail-legend { display:grid; gap: 6px; }
+  .avail-legend { display:grid; gap: var(--s-2); }
   .avail-legend div { display:flex; align-items:center; justify-content:space-between; gap: var(--s-3); font-size: var(--t-14); }
   .avail-legend b { font-variant-numeric: tabular-nums; }
 
-  .mini-list { list-style: none; margin: 0; padding: 0; }
-  .mini-list li { display:flex; align-items:center; gap: var(--s-3); padding: 10px 0; border-top: 1px solid var(--line); }
-  .mini-list li:first-child { border-top: 0; }
-  .mini-list .ml-main { flex: 1; min-width: 0; }
-  .mini-list .ml-main a { font-weight: 700; color: var(--ink); text-decoration: none; }
-  .mini-list .ml-main a:hover { text-decoration: underline; }
-  .mini-list .ml-end { font-size: var(--t-13); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-
-  .dash-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  @media (max-width: 1080px) { .dash-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-3 > :first-child { grid-column: 1 / -1; } }
-  @media (max-width: 860px) { .dash-grid, .dash-3 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1080px) {
+    .angka { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .angka a:nth-child(3) { border-left: 0; }
+    .angka a:nth-child(n+3) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 860px) { .dash-2 { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) {
-    .quick { grid-template-columns: minmax(0, 1fr); }
-    .quick a { border-left: 0; border-top: 1px solid var(--line); grid-template-columns: minmax(0,1fr) auto; align-items:center; padding: var(--s-3) var(--s-4); }
-    .quick a:first-child { border-top: 0; }
-    .quick b { grid-column: 2; grid-row: 1 / span 2; font-size: var(--t-22); }
-    .chart-box { height: 180px; }
-    .dash-grid { gap: var(--s-4); margin-top: var(--s-4); }
+    .dash { gap: var(--s-4); }
+    .angka a { padding: var(--s-4); }
+    .angka b { font-size: var(--t-22); }
+    .tugas li { grid-template-columns: 40px minmax(0, 1fr) auto; }
+    .tugas li .btn { grid-column: 2 / -1; justify-self: start; }
+    .chart-box { height: 190px; }
   }
 </style>
 {% endblock %}
@@ -63,112 +93,157 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Ringkasan</h1>
-      <p class="page-sub">Yang perlu kamu tahu hari ini</p>
+      <p class="page-sub">Keadaan direktori per {% now "j F Y" %}</p>
     </div>
   </div>
 
-  {% if pending_count > 0 %}
-  <div class="queue-banner" role="status">
-    <p><b>{{ pending_count }}</b> permintaan menunggu verifikasi</p>
-    <a href="{% url 'admin_verifikasi' %}" class="btn btn-primary">Buka antrean</a>
-  </div>
-  {% else %}
-  <p class="queue-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Antrean verifikasi kosong.</p>
-  {% endif %}
+  <div class="dash">
 
-  <nav class="card card-flush quick" aria-label="Data utama">
-    <a href="{% url 'admin_anggota' %}">
-      <b>{{ total_anggota }}</b>
-      <span class="q-name">Anggota<svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></span>
-      <span class="q-desc">Cari anggota menurut riwayat dan ketersediaan</span>
-    </a>
-    <a href="{% url 'admin_komunitas' %}">
-      <b>{{ total_komunitas }}</b>
-      <span class="q-name">Komunitas<svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></span>
-      <span class="q-desc">Anggota dan kegiatan tiap komunitas</span>
-    </a>
-    <a href="{% url 'admin_kegiatan_data' %}">
-      <b>{{ total_kegiatan }}</b>
-      <span class="q-name">Kegiatan<svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></span>
-      <span class="q-desc">Kegiatan yang tercatat di direktori</span>
-    </a>
-  </nav>
-
-  <div class="dash-grid">
-    <section class="card">
-      <h2>Kegiatan per bulan</h2>
-      <p class="meta">12 bulan terakhir</p>
-      <div class="chart-box"><canvas id="chartKegiatan" role="img" aria-label="Grafik batang jumlah kegiatan per bulan, 12 bulan terakhir"></canvas></div>
+    {# ── Perlu ditangani ─────────────────────────────────────────────────── #}
+    <section class="card" aria-labelledby="h-tugas">
+      <div class="panel-head"><div><h2 id="h-tugas">Perlu ditangani</h2></div></div>
+      {% if pending_count %}
+      <ul class="tugas">
+        <li class="{% if menunggu_kegiatan %}is-penting{% else %}is-nol{% endif %}">
+          <span class="tugas-ikon" aria-hidden="true"><svg class="ico"><use href="#i-kegiatan"/></svg></span>
+          <div><b>Catatan kegiatan menunggu verifikasi</b><span class="meta">Diperiksa sebelum tampil di profil anggota</span></div>
+          <span class="tugas-angka">{{ menunggu_kegiatan }}</span>
+          <a href="{% url 'admin_verifikasi' %}" class="btn btn-secondary btn-sm">Periksa</a>
+        </li>
+        <li class="{% if menunggu_komunitas %}is-penting{% else %}is-nol{% endif %}">
+          <span class="tugas-ikon" aria-hidden="true"><svg class="ico"><use href="#i-komunitas"/></svg></span>
+          <div><b>Permintaan gabung atau keluar komunitas</b><span class="meta">Diajukan anggota dari halaman profil</span></div>
+          <span class="tugas-angka">{{ menunggu_komunitas }}</span>
+          <a href="{% url 'admin_verifikasi' %}" class="btn btn-secondary btn-sm">Periksa</a>
+        </li>
+      </ul>
+      {% else %}
+      <p class="beres"><span class="cap" aria-hidden="true"><svg class="ico"><use href="#i-cek"/></svg></span>Semua beres. Tidak ada yang menunggu verifikasi.</p>
+      {% endif %}
     </section>
-    <section class="card">
-      <h2>Anggota baru per bulan</h2>
-      <p class="meta">12 bulan terakhir</p>
-      <div class="chart-box"><canvas id="chartMembers" role="img" aria-label="Grafik batang jumlah anggota baru per bulan, 12 bulan terakhir"></canvas></div>
-    </section>
-  </div>
 
-  {{ chart_labels|json_script:"d-labels" }}
-  {{ chart_members|json_script:"d-members" }}
-  {{ chart_kegiatan|json_script:"d-kegiatan" }}
-  {{ chart_avail|json_script:"d-avail" }}
+    {# ── Angka utama ─────────────────────────────────────────────────────── #}
+    <nav class="card card-flush angka" aria-label="Angka utama">
+      <a href="{% url 'admin_anggota' %}">
+        <span class="a-nama">Sukarelawan terdaftar</span>
+        <b>{{ total_sukarelawan }}</b>
+        <span class="a-ket">{% if total_impor %}{{ total_impor }} akun impor belum mendaftar{% else %}Semua akun sudah mendaftar{% endif %}</span>
+      </a>
+      <a href="{% url 'admin_komunitas' %}">
+        <span class="a-nama">Komunitas aktif</span>
+        <b>{{ komunitas_aktif }}</b>
+        <span class="a-ket">Daerah, bahasa, proyek, dan Klub Wiki</span>
+      </a>
+      <a href="{% url 'admin_kegiatan_data' %}">
+        <span class="a-nama">Kegiatan {{ tahun }}</span>
+        <b>{{ kegiatan_tahun_ini }}</b>
+        <span class="a-ket">{{ total_kegiatan }} kegiatan tercatat seluruhnya</span>
+      </a>
+      <a href="{% url 'admin_verifikasi' %}">
+        <span class="a-nama">Riwayat terverifikasi</span>
+        <b>{{ total_terverifikasi }}</b>
+        <span class="a-ket">{{ terverifikasi_tahun_ini }} di kegiatan {{ tahun }}</span>
+      </a>
+    </nav>
 
-  <div class="dash-grid dash-3">
-    <section class="card">
-      <h2>Ketersediaan anggota saat ini</h2>
-      <p class="meta">Dari {{ total_anggota }} anggota terdaftar</p>
-      {% with total=avail_aktif|add:avail_sibuk|add:avail_tidak %}
-      <div class="avail-bar" aria-hidden="true">
-        {% if total %}
-        <span class="b-aktif" style="width:{% widthratio avail_aktif total 100 %}%"></span>
-        <span class="b-sibuk" style="width:{% widthratio avail_sibuk total 100 %}%"></span>
-        <span class="b-tidak" style="width:{% widthratio avail_tidak total 100 %}%"></span>
+    {# ── Grafik 12 bulan ─────────────────────────────────────────────────── #}
+    <div class="dash-2">
+      <section class="card" aria-labelledby="h-g-kegiatan">
+        <div class="panel-head"><div><h2 id="h-g-kegiatan">Kegiatan per bulan</h2><p class="meta">12 bulan terakhir, menurut tanggal mulai</p></div></div>
+        <div class="chart-box"><canvas id="chartKegiatan" role="img" aria-label="Grafik batang jumlah kegiatan per bulan, 12 bulan terakhir"></canvas></div>
+      </section>
+      <section class="card" aria-labelledby="h-g-anggota">
+        <div class="panel-head"><div><h2 id="h-g-anggota">Sukarelawan baru per bulan</h2><p class="meta">12 bulan terakhir, menurut tanggal mendaftar</p></div></div>
+        <div class="chart-box"><canvas id="chartMembers" role="img" aria-label="Grafik batang jumlah sukarelawan baru per bulan, 12 bulan terakhir"></canvas></div>
+      </section>
+    </div>
+    {{ chart_labels|json_script:"d-labels" }}
+    {{ chart_members|json_script:"d-members" }}
+    {{ chart_kegiatan|json_script:"d-kegiatan" }}
+
+    {# ── Jenis kegiatan dan ketersediaan ─────────────────────────────────── #}
+    <div class="dash-2">
+      <section class="card" aria-labelledby="h-jenis">
+        <div class="panel-head"><div><h2 id="h-jenis">Jenis kegiatan {{ tahun }}</h2><p class="meta">{{ kegiatan_tahun_ini }} kegiatan</p></div></div>
+        {% if per_jenis %}
+        <ul class="batang">
+          {% for j in per_jenis %}
+          <li>
+            <span class="label" title="{{ j.label }}">{{ j.label }}</span>
+            <span class="jalur" aria-hidden="true"><span class="isi" style="width:{% widthratio j.n jenis_maks 100 %}%"></span></span>
+            <b>{{ j.n }}</b>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-inline">Belum ada kegiatan tahun ini.</p>
         {% endif %}
-      </div>
-      {% endwith %}
-      <div class="avail-legend">
-        <div><span class="avail is-aktif">Bisa diajak</span><b>{{ avail_aktif }}</b></div>
-        <div><span class="avail is-sibuk">Sedang sibuk</span><b>{{ avail_sibuk }}</b></div>
-        <div><span class="avail is-tidak_aktif">Tidak aktif</span><b>{{ avail_tidak }}</b></div>
-      </div>
-    </section>
+      </section>
 
-    <section class="card">
-      <div class="card-head" style="margin-bottom:var(--s-2)">
-        <div><h2>Kegiatan terbaru</h2></div>
-        <a href="{% url 'admin_kegiatan_data' %}" class="btn btn-quiet btn-sm">Lihat semua</a>
-      </div>
-      <ul class="mini-list">
-        {% for k in recent_kegiatan %}
-        <li>
-          <div class="ml-main">
-            <a href="{% url 'kegiatan_detail' k.kode %}">{{ k.judul }}</a>
-            <div class="meta num">{{ k.tanggal_mulai|date:"d M Y" }}</div>
-          </div>
-          <span class="ml-end">{{ k.peserta_count }} peserta</span>
-        </li>
-        {% empty %}
-        <li class="empty-inline">Belum ada kegiatan. Sinkronkan dari halaman Kegiatan.</li>
-        {% endfor %}
-      </ul>
-    </section>
+      <section class="card" aria-labelledby="h-avail">
+        <div class="panel-head"><div><h2 id="h-avail">Ketersediaan sukarelawan</h2><p class="meta">Dari {{ total_sukarelawan }} sukarelawan terdaftar</p></div></div>
+        {% with total=avail_aktif|add:avail_sibuk|add:avail_tidak %}
+        <div class="avail-bar" aria-hidden="true">
+          {% if total %}
+          <span class="b-aktif" style="width:{% widthratio avail_aktif total 100 %}%"></span>
+          <span class="b-sibuk" style="width:{% widthratio avail_sibuk total 100 %}%"></span>
+          <span class="b-tidak" style="width:{% widthratio avail_tidak total 100 %}%"></span>
+          {% endif %}
+        </div>
+        {% endwith %}
+        <div class="avail-legend">
+          <div><span class="avail is-aktif">Bisa diajak</span><b>{{ avail_aktif }}</b></div>
+          <div><span class="avail is-sibuk">Sedang sibuk</span><b>{{ avail_sibuk }}</b></div>
+          <div><span class="avail is-tidak_aktif">Tidak aktif</span><b>{{ avail_tidak }}</b></div>
+        </div>
+      </section>
+    </div>
 
-    <section class="card">
-      <div class="card-head" style="margin-bottom:var(--s-2)">
-        <div><h2>Komunitas terbesar</h2></div>
-        <a href="{% url 'admin_komunitas' %}" class="btn btn-quiet btn-sm">Lihat semua</a>
-      </div>
-      <ul class="mini-list">
-        {% for k in komunitas_top %}
-        <li>
-          <span class="logo-box" style="width:32px;height:32px;font-size:var(--t-12)" aria-hidden="true">{% if k.logo %}<img src="{{ k.logo }}" alt="" loading="lazy">{% else %}{{ k.nama_komunitas|initials }}{% endif %}</span>
-          <div class="ml-main"><span style="font-weight:700">{{ k.nama_komunitas }}</span></div>
-          <span class="ml-end">{{ k.anggota_count }} anggota</span>
-        </li>
-        {% empty %}
-        <li class="empty-inline">Belum ada komunitas.</li>
-        {% endfor %}
-      </ul>
-    </section>
+    {# ── Komunitas teraktif dan kegiatan baru selesai ────────────────────── #}
+    <div class="dash-2">
+      <section class="card" aria-labelledby="h-kom">
+        <div class="panel-head">
+          <div><h2 id="h-kom">Komunitas paling aktif {{ tahun }}</h2><p class="meta">Menurut jumlah kegiatan tahun ini</p></div>
+          <a href="{% url 'admin_komunitas' %}?sort=kegiatan" class="btn btn-quiet btn-sm">Semua</a>
+        </div>
+        <ul class="mini-list">
+          {% for k in komunitas_teraktif %}
+          <li>
+            <span class="logo-box" style="width:36px;height:36px;font-size:var(--t-12)" aria-hidden="true">{% if k.logo %}<img src="{{ k.logo }}" alt="" loading="lazy">{% else %}{{ k.nama_komunitas|initials }}{% endif %}</span>
+            <div class="ml-main">
+              <a href="{% url 'admin_komunitas_detail' k.slug %}">{{ k.nama_komunitas }}</a>
+              <div class="meta">{{ k.anggota_count }} anggota</div>
+            </div>
+            <span class="ml-end"><b>{{ k.kg_tahun }}</b>kegiatan</span>
+          </li>
+          {% empty %}
+          <li class="empty-inline">Belum ada kegiatan komunitas tahun ini.</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="h-selesai">
+        <div class="panel-head">
+          <div><h2 id="h-selesai">Baru selesai</h2><p class="meta">Peserta yang sudah terverifikasi</p></div>
+          <a href="{% url 'admin_kegiatan_data' %}" class="btn btn-quiet btn-sm">Semua</a>
+        </div>
+        <ul class="mini-list">
+          {% for k in baru_selesai %}
+          <li>
+            <span class="tgl" aria-hidden="true"><b>{{ k.tanggal_mulai|date:"d" }}</b><span>{{ k.tanggal_mulai|date:"M" }}</span></span>
+            <div class="ml-main">
+              <a href="{% url 'admin_kegiatan_detail' k.kode %}">{{ k.judul }}</a>
+              {% if k.lokasi %}<div class="meta">{{ k.lokasi }}</div>{% endif %}
+            </div>
+            <span class="ml-end"><b>{{ k.peserta_count }}</b>peserta</span>
+          </li>
+          {% empty %}
+          <li class="empty-inline">Belum ada kegiatan yang selesai.</li>
+          {% endfor %}
+        </ul>
+      </section>
+    </div>
+
   </div>
 </div>
 
@@ -190,17 +265,17 @@
     maintainAspectRatio: false,
     plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } },
     scales: {
-      x: { grid: { display: false }, ticks: { color: MUTED, font: { size: 11 }, autoSkip: true, maxTicksLimit: small ? 6 : 12, maxRotation: 0 } },
-      y: { grid: { color: LINE }, border: { display: false }, ticks: { color: MUTED, font: { size: 11 }, precision: 0, maxTicksLimit: 5 }, beginAtZero: true },
+      x: { grid: { display: false }, ticks: { color: MUTED, font: { size: 12 }, autoSkip: true, maxTicksLimit: small ? 6 : 12, maxRotation: 0 } },
+      y: { grid: { color: LINE }, border: { display: false }, ticks: { color: MUTED, font: { size: 12 }, precision: 0, maxTicksLimit: 5 }, beginAtZero: true },
     },
   };
   const bar = (el, data, label) => new Chart(document.getElementById(el), {
     type: 'bar',
-    data: { labels, datasets: [{ label, data, backgroundColor: PRIMARY, borderRadius: 4, maxBarThickness: 28 }] },
+    data: { labels, datasets: [{ label, data, backgroundColor: PRIMARY, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 28 }] },
     options: opts,
   });
   bar('chartKegiatan', kegiatan, 'Kegiatan');
-  bar('chartMembers', members, 'Anggota baru');
+  bar('chartMembers', members, 'Sukarelawan baru');
 })();
 </script>
 {% endblock %}
