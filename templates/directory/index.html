@@ -1,114 +1,232 @@
 {% extends "directory/base.html" %}
-{% block title %}Lorem Ipsum{% endblock %}
+{% block title %}Direktori Sukarelawan Wikimedia Indonesia{% endblock %}
 
 {% block head %}
 <style>
-  .home-hero { max-width: var(--max-app); margin: 0 auto; padding: var(--s-14) var(--s-4) var(--s-10); display:grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-10); align-items: center; }
-  .home-kicker { font-size: var(--t-14); font-weight: 700; color: var(--primary); margin-bottom: var(--s-3); }
-  .home-hero h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.08; letter-spacing: -.03em; max-width: 16ch; }
-  .home-hero h1 mark { background: linear-gradient(transparent 62%, var(--accent) 62%); color: inherit; padding: 0 2px; }
-  .home-sub { font-size: var(--t-18); color: var(--ink-2); margin-top: var(--s-4); max-width: 52ch; }
-  .home-actions { display:flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-6); }
-  .home-actions .btn { min-height: 48px; padding-inline: 22px; font-size: var(--t-16); }
+  .home { overflow-x: clip; }
+  .home-wrap { max-width: var(--max-app); margin: 0 auto; padding-inline: var(--s-6); }
+  .home-section { padding-block: var(--s-14); }
+  .home-eyebrow { font-size: var(--t-14); font-weight: 700; color: var(--primary); margin-bottom: var(--s-3); }
+  .home h2 { font-size: var(--t-28); letter-spacing: -.02em; max-width: 22ch; }
+  .home-lead { font-size: var(--t-18); color: var(--ink-2); line-height: 1.6; max-width: 56ch; }
 
-  .sample { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s-5); box-shadow: var(--shadow-float); }
-  .sample-label { font-size: var(--t-12); font-weight: 700; color: var(--muted); letter-spacing: .04em; margin-bottom: var(--s-4); }
-  .sample-who { display:flex; gap: var(--s-3); align-items:center; padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
-  .sample-row { display:grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
-  .sample-row:last-child { border-bottom: 0; padding-bottom: 0; }
-  .sample-date { font-size: var(--t-13); font-weight: 700; color: var(--muted); }
-  .sample-title { font-weight: 700; font-size: var(--t-14); }
+  /* Pembuka */
+  .hero { display:grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s-10); align-items: center; padding-block: var(--s-14) var(--s-10); }
+  .hero h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); line-height: 1.06; letter-spacing: -.035em; max-width: 15ch; }
+  .hero .home-lead { margin-top: var(--s-5); }
+  .hero-actions { display:flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-8); }
+  .hero-actions .btn { min-height: 50px; padding-inline: 24px; font-size: var(--t-16); }
+  .hero-art { width: 100%; height: auto; display: block; color: var(--primary); }
 
-  .home-flow { max-width: var(--max-app); margin: 0 auto; padding: 0 var(--s-4) var(--s-14); }
-  .home-flow h2 { font-size: var(--t-22); margin-bottom: var(--s-5); }
-  .flow { list-style: none; margin: 0; padding: 0; display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); counter-reset: step; }
-  .flow li { counter-increment: step; padding-top: var(--s-4); border-top: 2px solid var(--ink); }
-  .flow li::before { content: counter(step); display:block; font-size: var(--t-13); font-weight: 800; color: var(--primary); margin-bottom: var(--s-2); }
-  .flow h3 { font-size: var(--t-18); margin-bottom: 6px; }
-  .flow p { color: var(--ink-2); }
-  .home-wiki { margin-top: var(--s-8); display:flex; gap: var(--s-3); align-items:flex-start; padding: var(--s-5); border-radius: var(--r-card); background: var(--primary-soft); }
-  .home-wiki .ico { width: 24px; height: 24px; color: var(--primary); flex-shrink: 0; }
+  /* Ilustrasi garis: warna dari token */
+  .il-garis { fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .il-isi { fill: var(--primary-soft); }
+  .il-kertas { fill: var(--surface); }
+  .il-aksen { fill: var(--accent); }
+  .il-teks { fill: var(--ink); font-family: var(--f-ui); font-weight: 800; }
+  .il-teks-kecil { fill: var(--ink-2); font-family: var(--f-ui); font-weight: 700; }
+  .il-cap { fill: var(--surface); stroke: var(--success); stroke-width: 3; }
+  .il-cap-dalam { fill: none; stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .il-cap-centang { fill: none; stroke: var(--success); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 
-  .home-cta { max-width: var(--max-app); margin: 0 auto var(--s-14); padding: 0 var(--s-4); }
-  .home-cta-card { display:flex; align-items:center; justify-content:space-between; gap: var(--s-5); flex-wrap: wrap; padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
-  .home-cta-card p { color: var(--ink-2); margin-top: 4px; max-width: 60ch; }
+  /* Pita berlatar putih */
+  .band-putih { background: var(--surface); border-block: 1px solid var(--line); }
 
-  @media (max-width: 900px) {
-    .home-hero { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); padding-top: var(--s-8); }
-    .flow { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  /* Untuk siapa */
+  .siapa { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); margin-top: var(--s-10); }
+  .siapa-kolom { padding: var(--s-8); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+  .siapa-kolom h3 { font-size: var(--t-22); margin-bottom: var(--s-2); }
+  .siapa-kolom > p { color: var(--ink-2); }
+  .siapa-kolom ul { margin: var(--s-5) 0 0; padding-left: 1.2em; display:grid; gap: var(--s-2); color: var(--ink-2); }
+  .siapa-kolom li::marker { color: var(--primary); }
+  .foto { margin: var(--s-6) 0 0; border-radius: var(--r-card); overflow: hidden; background: var(--subtle); }
+  .foto img { display:block; width: 100%; aspect-ratio: 21 / 8; object-fit: cover; }
+  .foto figcaption { padding: var(--s-2) var(--s-4); font-size: var(--t-13); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-card) var(--r-card); }
+  .foto-kosong { margin-top: var(--s-6); display:grid; place-items:center; gap: 4px; aspect-ratio: 21 / 8; padding: var(--s-6); text-align: center; border: 2px dashed var(--line-strong); border-radius: var(--r-card); color: var(--muted); font-size: var(--t-14); }
+  .foto-kosong b { color: var(--ink); }
+
+  /* Pertanyaan umum */
+  .faq-grid { display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s-10); align-items: start; }
+  .faq { border-top: 1px solid var(--line); }
+  .faq-kontak { margin-top: var(--s-4); color: var(--ink-2); max-width: 36ch; }
+  .faq-kontak a { font-weight: 700; overflow-wrap: anywhere; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary {
+    display:flex; justify-content: space-between; align-items:center; gap: var(--s-4); min-height: 64px; padding: var(--s-4) 0;
+    font-size: var(--t-18); font-weight: 700; cursor: pointer; list-style: none;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary .ico { width: 20px; height: 20px; color: var(--muted); transition: transform .15s; flex-shrink: 0; }
+  .faq details[open] summary .ico { transform: rotate(180deg); }
+  .faq details p { color: var(--ink-2); padding-bottom: var(--s-5); max-width: 68ch; }
+
+  /* Ajakan */
+  .ajakan { display:flex; align-items:center; justify-content:space-between; gap: var(--s-6); flex-wrap: wrap; padding: var(--s-10); border-radius: var(--r-card); background: var(--primary); color: var(--on-primary); }
+  .ajakan h2 { color: inherit; }
+  .ajakan p { color: var(--primary-soft); margin-top: var(--s-2); max-width: 54ch; }
+  .ajakan .btn { min-height: 50px; padding-inline: 24px; font-size: var(--t-16); }
+  .ajakan .btn-terang { background: var(--surface); color: var(--primary); border-color: var(--surface); }
+  .ajakan .btn-terang:hover { background: var(--primary-soft); color: var(--primary-strong); }
+  .ajakan .btn-garis { background: transparent; color: var(--on-primary); border-color: var(--primary-soft); }
+  .ajakan .btn-garis:hover { background: var(--primary-strong); color: var(--on-primary); }
+
+  @media (max-width: 960px) {
+    .hero, .siapa, .faq-grid { grid-template-columns: minmax(0, 1fr); }
+    .faq-grid { gap: var(--s-6); }
+    .hero { gap: var(--s-6); padding-top: var(--s-8); }
+    .hero-art { max-width: 520px; }
   }
   @media (max-width: 720px) {
-    .home-hero { padding: var(--s-6) var(--s-4) var(--s-8); }
-    .home-sub { font-size: var(--t-16); }
-    .home-actions .btn { flex: 1; }
-    .home-flow, .home-cta { padding-bottom: var(--s-8); margin-bottom: 0; }
-    .home-cta-card .btn { width: 100%; }
+    .home-wrap { padding-inline: var(--s-4); }
+    .home-section { padding-block: var(--s-10); }
+    .home h2 { font-size: var(--t-22); }
+    .home-lead { font-size: var(--t-16); }
+    .hero-actions .btn { flex: 1; }
+    .siapa-kolom, .ajakan { padding: var(--s-6); }
+    .ajakan .btn { width: 100%; }
+    .faq summary { font-size: var(--t-16); }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="home-hero">
-  <div>
-    <p class="home-kicker">Lorem ipsum</p>
-    <h1>Lorem ipsum dolor sit <mark>amet consectetur</mark></h1>
-    <p class="home-sub">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua, ut enim ad minim veniam.</p>
-    <div class="home-actions">
-      {% if member %}
-        <a href="{% url 'profile' %}" class="btn btn-primary">Lorem ipsum</a>
-      {% else %}
-        <a href="{% url 'email_login' %}" class="btn btn-primary">Lorem</a>
-        <a href="{% url 'register' %}" class="btn btn-secondary">Ipsum</a>
-      {% endif %}
-    </div>
-  </div>
+{# Foto kegiatan untuk bagian "Untuk siapa". Isi dengan alamat gambar, misalnya dari Wikimedia Commons  #}
+{# (https://upload.wikimedia.org/...). Selama kosong, tempatnya hanya terlihat oleh pengurus.              #}
+{% with foto_kegiatan="" foto_keterangan="" %}
+<div class="home">
 
-  <figure class="sample" aria-label="Lorem ipsum dolor sit amet">
-    <p class="sample-label">LOREM IPSUM DOLOR</p>
-    <div class="sample-who">
-      <span class="av" aria-hidden="true">LI</span>
-      <div><div style="font-weight:800">Lorem Ipsum</div><span class="avail is-aktif">Dolor sit</span></div>
-    </div>
-    <div class="sample-row">
-      <span class="sample-date">Lorem</span>
-      <div><div class="sample-title">Lorem ipsum dolor sit</div><span class="chip chip-sm" style="margin-top:4px"><svg class="ico" aria-hidden="true"><use href="#r-pelatih"/></svg>Lorem</span></div>
-      <span class="st st-wait" title="Lorem ipsum"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg></span>
-    </div>
-    <div class="sample-row">
-      <span class="sample-date">Ipsum</span>
-      <div><div class="sample-title">Consectetur adipiscing elit</div><span class="chip chip-sm" style="margin-top:4px"><svg class="ico" aria-hidden="true"><use href="#r-juri"/></svg>Ipsum</span></div>
-      <span class="cap" title="Lorem ipsum"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg></span>
-    </div>
-    <div class="sample-row">
-      <span class="sample-date">Dolor</span>
-      <div><div class="sample-title">Sed do eiusmod</div><span class="chip chip-sm" style="margin-top:4px"><svg class="ico" aria-hidden="true"><use href="#r-panitia"/></svg>Dolor</span></div>
-      <span class="cap" title="Lorem ipsum"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg></span>
-    </div>
-  </figure>
-</section>
-
-<section class="home-flow" aria-labelledby="h-flow">
-  <h2 id="h-flow">Lorem ipsum</h2>
-  <ol class="flow">
-    <li><h3>Lorem ipsum</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod.</p></li>
-    <li><h3>Dolor sit amet</h3><p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p></li>
-    <li><h3>Consectetur elit</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.</p></li>
-  </ol>
-  <div class="home-wiki">
-    <svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>
-    <p><strong>Lorem ipsum dolor</strong> sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p>
-  </div>
-</section>
-
-{% if not member %}
-<section class="home-cta">
-  <div class="home-cta-card">
+  {# ── Pembuka ─────────────────────────────────────────────────────────── #}
+  <section class="home-wrap hero" aria-labelledby="judul-beranda">
     <div>
-      <h2>Lorem ipsum dolor sit amet?</h2>
-      <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+      <p class="home-eyebrow">Sukarelawan Wikimedia Indonesia</p>
+      <h1 id="judul-beranda">Setiap kegiatan sukarelawan tercatat di satu tempat.</h1>
+      <p class="home-lead">Catat kegiatan WMID yang kamu ikuti. Rekam jejakmu tersimpan rapi dan bisa dilihat saat pengurus mencari orang untuk kegiatan berikutnya.</p>
+      <div class="hero-actions">
+        {% if member %}
+          <a href="{% url 'profile' %}" class="btn btn-primary">Buka profil saya</a>
+          <a href="{% url 'riwayat_catat' %}" class="btn btn-secondary">Catat kegiatan</a>
+        {% else %}
+          <a href="{% url 'register' %}" class="btn btn-primary">Daftar sekarang</a>
+          <a href="{% url 'email_login' %}" class="btn btn-secondary">Masuk ke akunmu</a>
+        {% endif %}
+      </div>
     </div>
-    <a href="{% url 'register' %}" class="btn btn-primary">Lorem ipsum</a>
-  </div>
-</section>
-{% endif %}
+
+    {# Meja pelatihan dengan papan berisi jenis-jenis kegiatan WMID, dan cap verifikasi pengurus #}
+    <svg class="hero-art" viewBox="0 0 560 440" role="img" aria-label="Ilustrasi papan kegiatan WMID berisi WikiLatih, Kopdar, Makrab, Rapat, dan kegiatan lainnya, dengan tiga laptop dan cap verifikasi">
+      <rect class="il-isi" x="20" y="20" width="520" height="400" rx="28"/>
+      <rect class="il-kertas il-garis" x="120" y="52" width="320" height="176" rx="10"/>
+      <text class="il-teks" x="148" y="96" font-size="26">Kegiatan WMID</text>
+      <circle class="il-garis" cx="154" cy="126" r="5"/><text class="il-teks-kecil" x="168" y="132" font-size="17">WikiLatih</text>
+      <circle class="il-garis" cx="154" cy="156" r="5"/><text class="il-teks-kecil" x="168" y="162" font-size="17">Kopdar</text>
+      <circle class="il-garis" cx="154" cy="186" r="5"/><text class="il-teks-kecil" x="168" y="192" font-size="17">Makrab</text>
+      <circle class="il-garis" cx="300" cy="156" r="5"/><text class="il-teks-kecil" x="314" y="162" font-size="17">Rapat</text>
+      <circle class="il-garis" cx="300" cy="186" r="5"/><text class="il-teks-kecil" x="314" y="192" font-size="17">dll.</text>
+      <g transform="rotate(5 398 112)"><rect class="il-aksen" x="370" y="84" width="56" height="56" rx="4"/><path class="il-garis" d="M382 104h32M382 118h22" style="stroke: var(--ink)"/></g>
+      <path class="il-garis" d="M200 228l-18 44M360 228l18 44"/>
+
+      <rect class="il-kertas il-garis" x="58" y="278" width="118" height="78" rx="7"/>
+      <path class="il-garis" d="M74 298h60M74 312h86M74 326h44"/>
+      <path class="il-isi il-garis" d="M44 356h146l-10 14H54z"/>
+      <rect class="il-kertas il-garis" x="221" y="278" width="118" height="78" rx="7"/>
+      <path class="il-garis" d="M237 298h70M237 312h52M237 326h80"/>
+      <path class="il-isi il-garis" d="M207 356h146l-10 14H217z"/>
+      <rect class="il-kertas il-garis" x="384" y="278" width="118" height="78" rx="7"/>
+      <path class="il-garis" d="M400 298h56M400 312h84M400 326h38"/>
+      <path class="il-isi il-garis" d="M370 356h146l-10 14H380z"/>
+      <path class="il-garis" d="M36 384h488"/>
+
+      <circle class="il-cap" cx="468" cy="236" r="44"/>
+      <circle class="il-cap-dalam" cx="468" cy="236" r="35"/>
+      <path class="il-cap-centang" d="M449 237l13 13 25-27"/>
+    </svg>
+  </section>
+
+  {# ── Untuk siapa ─────────────────────────────────────────────────────── #}
+  <section class="home-section band-putih" aria-labelledby="h-siapa">
+    <div class="home-wrap">
+      <p class="home-eyebrow">Untuk siapa</p>
+      <h2 id="h-siapa">Dipakai sukarelawan dan pengurus WMID</h2>
+
+      {% if foto_kegiatan %}
+      <figure class="foto">
+        <img src="{{ foto_kegiatan }}" alt="{{ foto_keterangan|default:'Kegiatan sukarelawan Wikimedia Indonesia' }}" loading="lazy">
+        {% if foto_keterangan %}<figcaption>{{ foto_keterangan }}</figcaption>{% endif %}
+      </figure>
+      {% elif member.is_admin %}
+      <div class="foto-kosong">
+        <b>Tempat foto kegiatan WMID</b>
+        <span>Hanya terlihat oleh pengurus. Isi <code>foto_kegiatan</code> di <code>templates/directory/index.html</code> dengan alamat gambar.</span>
+      </div>
+      {% endif %}
+
+      <div class="siapa">
+        <div class="siapa-kolom">
+          <h3>Sukarelawan</h3>
+          <p>Siapa saja yang pernah atau ingin ikut kegiatan Wikimedia Indonesia.</p>
+          <ul>
+            <li>Riwayat kegiatanmu diperiksa dan diverifikasi oleh pengurus WMID.</li>
+            <li>Lihat semua kegiatan yang pernah kamu ikuti, lengkap dengan peranmu, di satu halaman.</li>
+            <li>Bergabung dengan komunitas di daerah atau bahasamu.</li>
+          </ul>
+        </div>
+        <div class="siapa-kolom">
+          <h3>Pengurus dan staf WMID</h3>
+          <p>Tim yang menyelenggarakan kegiatan dan mendampingi komunitas.</p>
+          <ul>
+            <li>Cari orang berdasarkan riwayat kegiatan, keahlian, dan ketersediaan.</li>
+            <li>Verifikasi catatan kegiatan dan permintaan gabung komunitas.</li>
+            <li>Lihat rekap kegiatan dan anggota di setiap komunitas.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── Pertanyaan umum ─────────────────────────────────────────────────── #}
+  <section class="home-section" aria-labelledby="h-faq">
+    <div class="home-wrap faq-grid">
+      <div>
+        <p class="home-eyebrow">Pertanyaan umum</p>
+        <h2 id="h-faq">Yang sering ditanyakan</h2>
+        <p class="faq-kontak">Ada pertanyaan lain atau ingin menghubungi staf WMID? Kirim email ke <a href="mailto:komunitas@wikimedia.or.id">komunitas@wikimedia.or.id</a>.</p>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Apakah saya harus punya akun Wikimedia?<svg class="ico" aria-hidden="true"><use href="#i-bawah"/></svg></summary>
+          <p>Tidak. Kamu bisa mendaftar dan mencatat kegiatan hanya dengan email. Menghubungkan akun Wikimedia itu pilihan, dan berguna kalau kamu mendaftar kegiatan lewat Event Meta.</p>
+        </details>
+        <details>
+          <summary>Siapa yang bisa melihat data saya?<svg class="ico" aria-hidden="true"><use href="#i-bawah"/></svg></summary>
+          <p>Isi profilmu, termasuk email dan nomor HP, hanya bisa dilihat oleh pengurus WMID. Pengurus memakai email dan nomor HP hanya untuk menghubungimu, misalnya untuk mengajak ke kegiatan atau menanyakan catatan kegiatanmu. Anggota lain hanya melihat namamu di daftar anggota komunitas tempat kamu bergabung.</p>
+        </details>
+        <details>
+          <summary>Saya sudah mendaftar kegiatan lewat Event Meta. Perlu mencatatnya lagi?<svg class="ico" aria-hidden="true"><use href="#i-bawah"/></svg></summary>
+          <p>Tidak perlu. Hubungkan akun Wikimedia yang kamu pakai saat mendaftar di Meta dari halaman profil, dan kegiatan itu akan muncul di riwayatmu dengan sendirinya.</p>
+        </details>
+        <details>
+          <summary>Kenapa kegiatan saya masih "Menunggu verifikasi"?<svg class="ico" aria-hidden="true"><use href="#i-bawah"/></svg></summary>
+          <p>Pengurus memeriksa setiap catatan secara manual. Selama menunggu, catatanmu tetap tersimpan dan bisa kamu batalkan dari halaman profil kalau ternyata keliru.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  {% if not member %}
+  <section class="home-wrap" style="padding-bottom:var(--s-14)" aria-labelledby="h-ajakan">
+    <div class="ajakan">
+      <div>
+        <h2 id="h-ajakan">Pernah ikut kegiatan WMID?</h2>
+        <p>Daftar sekarang, lalu catat kegiatan yang pernah kamu ikuti. Pengurus akan memverifikasinya.</p>
+      </div>
+      <div class="hero-actions" style="margin:0">
+        <a href="{% url 'register' %}" class="btn btn-terang">Daftar sekarang</a>
+        <a href="{% url 'email_login' %}" class="btn btn-garis">Masuk ke akunmu</a>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endwith %}
 {% endblock %}

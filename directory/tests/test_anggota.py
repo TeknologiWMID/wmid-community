@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.test import TestCase
 
-from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, KomunitasAnggotaPending
+from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, KomunitasAnggotaPending, Member
 
 from .utils import buat_anggota, buat_kegiatan, masuk, waktu
 
@@ -70,3 +70,16 @@ class KembaliSetelahAksiKomunitasTest(TestCase):
         self.assertRedirects(resp, '/profil/', fetch_redirect_response=False)
         resp = self.client.post(f'/komunitas/{self.komunitas.slug}/cancel-pending/')
         self.assertRedirects(resp, '/profil/edit/#komunitas', fetch_redirect_response=False)
+
+
+class BerandaTest(TestCase):
+    def test_beranda_untuk_tamu_dan_anggota(self):
+        resp = self.client.get('/')
+        self.assertContains(resp, 'Daftar sekarang')
+        masuk(self.client, buat_anggota('Sari'))
+        self.assertContains(self.client.get('/'), 'Buka profil saya')
+
+    def test_tempat_foto_kosong_hanya_terlihat_pengurus(self):
+        self.assertNotContains(self.client.get('/'), 'Tempat foto kegiatan WMID')
+        masuk(self.client, Member.objects.create(role=Member.ROLE_ADMIN, display_name='Admin'))
+        self.assertContains(self.client.get('/'), 'Tempat foto kegiatan WMID')

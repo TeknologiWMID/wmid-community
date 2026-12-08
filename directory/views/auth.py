@@ -74,7 +74,7 @@ def register(request):
             riwayat_count = shadow.riwayat_kegiatan.filter(
                 status='terverifikasi'
             ).count()
-            msg = 'Akunmu sudah jadi. Selamat datang di Direktori WMID.'
+            msg = 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.'
             if riwayat_count:
                 msg += f' {riwayat_count} riwayat kegiatanmu yang lama sudah tersambung ke akun ini.'
             messages.success(request, msg)
@@ -88,7 +88,7 @@ def register(request):
             wiki_verified=False,
         )
         request.session['member_id'] = member.pk
-        messages.success(request, 'Akunmu sudah jadi. Selamat datang di Direktori WMID.')
+        messages.success(request, 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.')
         return redirect('profile')
 
     return render(request, 'directory/register.html', {})

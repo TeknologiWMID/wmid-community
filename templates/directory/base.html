@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Direktori Anggota WMID{% endblock %}</title>
+  <title>{% block title %}Direktori Sukarelawan WMID{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap">
   <style>
     /* =====================================================================
-       Serambi · sistem desain Direktori Anggota WMID
+       Serambi · sistem desain Direktori Sukarelawan WMID
        Spesifikasi lengkap: docs/redesign/DESIGN.md
        - Serambi : halaman anggota, longgar dan hangat.
        - Meja    : halaman pengurus (body.density-meja), padat.
@@ -573,7 +573,7 @@
 {% with un=request.resolver_match.url_name %}
 <header class="site-header">
   <div class="site-header-inner">
-    <a href="{% url 'index' %}" class="site-logo"><b>Direktori Anggota</b><small>Wikimedia Indonesia</small></a>
+    <a href="{% url 'index' %}" class="site-logo"><b>Direktori Sukarelawan</b><small>Wikimedia Indonesia</small></a>
 
     <nav class="nav-links" aria-label="Navigasi utama">
       {% if member %}

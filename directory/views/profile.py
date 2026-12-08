@@ -18,10 +18,7 @@ logger = logging.getLogger(__name__)
 
 def index(request):
     member = get_session_member(request)
-    return render(request, 'directory/index.html', {
-        'member':       member,
-        'member_count': Member.objects.count(),
-    })
+    return render(request, 'directory/index.html', {'member': member})
 
 
 def profile(request):
