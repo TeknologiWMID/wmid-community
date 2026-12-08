@@ -212,6 +212,10 @@ class Kegiatan(models.Model):
     sumber            = models.CharField(max_length=20, choices=SUMBER_CHOICES, default=SUMBER_ADMIN)
     jenis_kegiatan    = models.CharField(max_length=20, choices=JENIS_CHOICES, blank=True, default='')
     external_slug     = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    # ID Event Registration di Meta-Wiki (dari dashboard), sumber daftar peserta
+    meta_event_id     = models.PositiveIntegerField(null=True, blank=True, unique=True)
+    # True setelah admin mengubah kegiatan di sini: sinkron dari dashboard tidak lagi menimpa isinya
+    diedit_admin      = models.BooleanField(default=False)
     dibuat_oleh       = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
                                           related_name='kegiatan_dibuat')
     created_at        = models.DateTimeField(auto_now_add=True)
@@ -245,6 +249,12 @@ class Kegiatan(models.Model):
             last_num = int(last.kode.split('-')[-1])
             return f'{prefix}{str(last_num + 1).zfill(4)}'
         return f'{prefix}0001'
+
+    @property
+    def meta_event_url(self):
+        if not self.meta_event_id:
+            return ''
+        return f'https://meta.wikimedia.org/wiki/Special:EventDetails/{self.meta_event_id}'
 
     @property
     def sudah_selesai(self):
@@ -309,6 +319,8 @@ class KegiatanAnggota(models.Model):
     verified_by = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
                                     related_name='kegiatan_anggota_diverifikasi')
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Masuk lewat pendaftaran Event Meta; dihapus lagi bila batal mendaftar di Meta
+    dari_meta   = models.BooleanField(default=False)
     created_at  = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -321,6 +333,21 @@ class KegiatanAnggota(models.Model):
     @property
     def role_css(self):
         return self.role.replace('_', '-')
+
+
+class KegiatanAnggotaMetaPending(models.Model):
+    """Peserta Event Meta yang belum punya akun di sini (atau belum menghubungkan akun Wikimedia).
+    Otomatis jadi peserta terverifikasi saat akun dengan username ini dihubungkan."""
+    kegiatan      = models.ForeignKey('Kegiatan', on_delete=models.CASCADE, related_name='peserta_meta_pending')
+    wiki_username = models.CharField(max_length=255)
+    created_at    = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('kegiatan', 'wiki_username')
+        ordering = ['wiki_username']
+
+    def __str__(self):
+        return f'{self.wiki_username} — {self.kegiatan.kode} (belum terhubung)'
 
 
 class Contribution(models.Model):

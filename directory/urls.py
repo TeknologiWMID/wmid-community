@@ -37,6 +37,7 @@ urlpatterns = [
     path('admin/kegiatan/export/', views.admin_kegiatan_export, name='admin_kegiatan_export'),
     path('admin/kegiatan/tambah/', views.admin_kegiatan_tambah, name='admin_kegiatan_tambah'),
     path('admin/kegiatan/<str:kode>/import/', views.admin_kegiatan_import, name='admin_kegiatan_import'),
+    path('admin/kegiatan/<str:kode>/peserta-meta/', views.admin_kegiatan_sync_meta, name='admin_kegiatan_sync_meta'),
     path('admin/verifikasi/', views.admin_kegiatan_list, name='admin_verifikasi'),
     path('admin/kegiatan/<str:kode>/', views.admin_kegiatan_detail, name='admin_kegiatan_detail'),
     path('admin/kegiatan/<str:kode>/edit/', views.admin_kegiatan_edit, name='admin_kegiatan_edit'),

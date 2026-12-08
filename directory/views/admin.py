@@ -1,5 +1,7 @@
+import logging
 from datetime import date
 
+import requests
 from django.contrib import messages
 from django.http import JsonResponse
 from django.core.paginator import Paginator
@@ -8,8 +10,11 @@ from django.db.models.functions import TruncMonth
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from directory.meta_events import sync_peserta_meta
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggotaPending, Member
 from .utils import get_session_member
+
+logger = logging.getLogger(__name__)
 
 
 def _require_admin(request):
@@ -27,6 +32,13 @@ def _paginate(qs, request, per_page=25):
     params = request.GET.copy()
     params.pop('page', None)
     return page_obj, page_range, params.urlencode()
+
+
+def _tandai_diedit(kegiatan):
+    """Kegiatan yang diubah admin di sini tidak lagi ditimpa sinkron dari dashboard."""
+    if not kegiatan.diedit_admin:
+        kegiatan.diedit_admin = True
+        kegiatan.save(update_fields=['diedit_admin'])
 
 
 def _pending_count():
@@ -438,7 +450,9 @@ def admin_komunitas_edit(request, slug):
         hapus_kg = request.POST.get('hapus_kegiatan', '').strip()
         if hapus_kg:
             try:
-                komunitas.kegiatan.remove(Kegiatan.objects.get(pk=int(hapus_kg)))
+                kg = Kegiatan.objects.get(pk=int(hapus_kg))
+                komunitas.kegiatan.remove(kg)
+                _tandai_diedit(kg)
             except (ValueError, TypeError, Kegiatan.DoesNotExist):
                 pass
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
@@ -462,7 +476,9 @@ def admin_komunitas_edit(request, slug):
             kg_id = request.POST.get('new_kegiatan_id', '').strip()
             if kg_id:
                 try:
-                    komunitas.kegiatan.add(Kegiatan.objects.get(pk=int(kg_id)))
+                    kg = Kegiatan.objects.get(pk=int(kg_id))
+                    komunitas.kegiatan.add(kg)
+                    _tandai_diedit(kg)
                 except (ValueError, TypeError, Kegiatan.DoesNotExist):
                     pass
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
@@ -663,6 +679,7 @@ def admin_kegiatan_detail(request, kode):
     return render(request, 'directory/admin_kegiatan_detail.html', {
         'member':        viewer,
         'kegiatan':      kegiatan,
+        'peserta_meta_pending': kegiatan.peserta_meta_pending.all(),
         'peserta_page':  peserta_page,
         'peserta_paginator': peserta_paginator,
         'pending_count': _pending_count(),
@@ -751,6 +768,7 @@ def admin_kegiatan_edit(request, kode):
         if hapus_kom:
             try:
                 kegiatan.komunitas.remove(Komunitas.objects.get(pk=int(hapus_kom)))
+                _tandai_diedit(kegiatan)
             except (ValueError, TypeError, Komunitas.DoesNotExist):
                 pass
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
@@ -761,6 +779,7 @@ def admin_kegiatan_edit(request, kode):
             if kom_id:
                 try:
                     kegiatan.komunitas.add(Komunitas.objects.get(pk=int(kom_id)))
+                    _tandai_diedit(kegiatan)
                 except (ValueError, TypeError, Komunitas.DoesNotExist):
                     pass
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
@@ -785,9 +804,10 @@ def admin_kegiatan_edit(request, kode):
                         dt = timezone.make_aware(dt)
                     setattr(kegiatan, attr, dt)
 
+        kegiatan.diedit_admin = True
         kegiatan.save(update_fields=[
             'judul', 'deskripsi', 'lokasi', 'jenis_kegiatan',
-            'tanggal_mulai', 'tanggal_selesai',
+            'tanggal_mulai', 'tanggal_selesai', 'diedit_admin',
         ])
         messages.success(request, 'Perubahan kegiatan tersimpan.')
         return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
@@ -817,6 +837,33 @@ def admin_kegiatan_edit(request, kode):
         'pending_count':      _pending_count(),
         'active_admin':       'kegiatan',
     })
+
+
+def admin_kegiatan_sync_meta(request, kode):
+    """Ambil pendaftar Event Meta kegiatan ini dan samakan dengan daftar peserta."""
+    viewer, denied = _require_admin(request)
+    if denied:
+        return denied
+
+    from django.shortcuts import get_object_or_404
+
+    kegiatan = get_object_or_404(Kegiatan, kode=kode)
+    if request.method != 'POST' or not kegiatan.meta_event_id:
+        return redirect('admin_kegiatan_detail', kode=kode)
+
+    try:
+        hasil = sync_peserta_meta(kegiatan, viewer)
+    except (requests.RequestException, ValueError, KeyError) as e:
+        logger.warning('Ambil peserta Event Meta %s gagal: %s', kegiatan.meta_event_id, e)
+        messages.error(request, 'Data peserta dari Meta-Wiki tidak bisa diambil saat ini. Coba lagi nanti.')
+        return redirect('admin_kegiatan_detail', kode=kode)
+
+    pesan = (f"{hasil['total_meta']} pendaftar publik di Event Meta: {hasil['baru']} peserta baru, "
+             f"{hasil['diverifikasi']} diverifikasi, {hasil['pending']} belum punya akun di sini")
+    if hasil['dihapus']:
+        pesan += f", {hasil['dihapus']} dihapus karena batal di Meta"
+    messages.success(request, pesan + '.')
+    return redirect('admin_kegiatan_detail', kode=kode)
 
 
 def admin_kegiatan_import(request, kode):

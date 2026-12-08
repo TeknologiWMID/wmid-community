@@ -2,6 +2,7 @@ import logging
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.dateparse import parse_datetime
 
 from directory.models import Kegiatan, KegiatanAnggota, KegiatanLink, Komunitas, SkippedExternalSlug
 from .utils import get_session_member
@@ -111,18 +112,15 @@ def sync_kegiatan(request):
 
     skipped_slugs = set(SkippedExternalSlug.objects.values_list('slug', flat=True))
 
-    created = updated = skipped = 0
+    created = updated = skipped = dilindungi = 0
     for item in raw:
         slug = (item.get('slug') or '').strip()
-        if not slug:
-            skipped += 1
-            continue
-        if slug in skipped_slugs:
+        if not slug or slug in skipped_slugs:
             skipped += 1
             continue
 
-        tanggal_mulai   = item.get('tanggal_mulai')
-        tanggal_selesai = item.get('tanggal_selesai')
+        tanggal_mulai   = parse_datetime(item.get('tanggal_mulai') or '')
+        tanggal_selesai = parse_datetime(item.get('tanggal_selesai') or '')
         if not tanggal_mulai or not tanggal_selesai:
             skipped += 1
             continue
@@ -130,39 +128,75 @@ def sync_kegiatan(request):
         raw_jenis = (item.get('jenis_kegiatan') or '').strip()
         jenis = raw_jenis if raw_jenis in Kegiatan.JENIS_VALUES else (Kegiatan.JENIS_LAINNYA if raw_jenis else '')
 
-        defaults = {
+        data = {
             'judul':           (item.get('judul') or '').strip()[:255] or slug,
             'deskripsi':       (item.get('deskripsi') or '').strip(),
             'tanggal_mulai':   tanggal_mulai,
             'tanggal_selesai': tanggal_selesai,
             'lokasi':          (item.get('lokasi') or '').strip()[:255],
-            'sumber':          Kegiatan.SUMBER_OTOMATIS,
             'jenis_kegiatan':  jenis,
         }
+        links = [((l.get('judul_link') or '').strip()[:255], (l.get('url') or '').strip()[:500])
+                 for l in (item.get('links') or [])]
+        kom_ids = set(Komunitas.objects.filter(slug__in=item.get('komunitas_terkait') or [])
+                      .values_list('pk', flat=True))
+        meta_id = item.get('meta_event_id') or None
 
-        kg, was_created = Kegiatan.objects.get_or_create(
-            external_slug=slug,
-            defaults=defaults,
-        )
-
-        if not was_created:
-            skipped += 1
+        kg = Kegiatan.objects.filter(external_slug=slug).first()
+        if kg is None:
+            _lepas_meta_event_id(meta_id)
+            kg = Kegiatan.objects.create(external_slug=slug, sumber=Kegiatan.SUMBER_OTOMATIS,
+                                         meta_event_id=meta_id, **data)
+            _set_links(kg, links)
+            kg.komunitas.set(kom_ids)
+            created += 1
             continue
 
-        if item.get('links'):
-            for i, link in enumerate(item['links']):
-                KegiatanLink.objects.create(
-                    kegiatan=kg,
-                    judul_link=(link.get('judul_link') or '').strip()[:255],
-                    url=(link.get('url') or '').strip()[:500],
-                    urutan=i,
-                )
+        changed = []
+        # Tautan ke Event Meta selalu mengikuti dashboard: bukan isi yang bisa diubah admin di sini
+        if kg.meta_event_id != meta_id:
+            _lepas_meta_event_id(meta_id, kecuali=kg.pk)
+            kg.meta_event_id = meta_id
+            changed.append('meta_event_id')
 
-        komunitas_slugs = item.get('komunitas_terkait') or []
-        if komunitas_slugs:
-            kg.komunitas.set(Komunitas.objects.filter(slug__in=komunitas_slugs))
+        if kg.diedit_admin:
+            dilindungi += 1
+        else:
+            for field, value in data.items():
+                if getattr(kg, field) != value:
+                    setattr(kg, field, value)
+                    changed.append(field)
+            if [(l.judul_link, l.url) for l in kg.links.all()] != links:
+                _set_links(kg, links)
+                changed.append('links')
+            if set(kg.komunitas.values_list('pk', flat=True)) != kom_ids:
+                kg.komunitas.set(kom_ids)
+                changed.append('komunitas')
 
-        created += 1
+        model_fields = [f for f in changed if f not in ('links', 'komunitas')]
+        if model_fields:
+            kg.save(update_fields=model_fields + ['updated_at'])
+        if changed:
+            updated += 1
+        else:
+            skipped += 1
 
-    messages.success(request, f'Sinkronisasi selesai: {created} kegiatan baru, {updated} diperbarui, {skipped} dilewati.')
+    pesan = f'Sinkronisasi selesai: {created} kegiatan baru, {updated} diperbarui, {skipped} tidak berubah.'
+    if dilindungi:
+        pesan += f' {dilindungi} kegiatan yang sudah diubah admin tidak ditimpa.'
+    messages.success(request, pesan)
     return redirect('kegiatan_list')
+
+
+def _set_links(kegiatan, links):
+    kegiatan.links.all().delete()
+    KegiatanLink.objects.bulk_create([
+        KegiatanLink(kegiatan=kegiatan, judul_link=judul, url=url, urutan=i)
+        for i, (judul, url) in enumerate(links)
+    ])
+
+
+def _lepas_meta_event_id(meta_id, kecuali=None):
+    """Satu Event Meta hanya untuk satu kegiatan: lepaskan dari kegiatan lain bila di dashboard dipindah."""
+    if meta_id:
+        Kegiatan.objects.filter(meta_event_id=meta_id).exclude(pk=kecuali).update(meta_event_id=None)

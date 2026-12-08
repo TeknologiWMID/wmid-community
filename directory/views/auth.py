@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.contrib.auth.hashers import check_password, make_password
 
+from directory.meta_events import klaim_peserta_meta
 from directory.models import Member
 from directory.wikimedia import (
     build_authorize_url,
@@ -244,6 +245,10 @@ def _handle_account_link(request, profile, linking_member_id):
     except Exception as e:
         logger.warning('Sinkronisasi setelah OAuth gagal: %s', e)
         messages.warning(request, 'Akun Wikimedia sudah terhubung, tapi suntinganmu belum bisa ditarik. Coba Sinkronkan suntingan dari profil.')
+
+    klaim = klaim_peserta_meta(member)
+    if klaim:
+        messages.info(request, f'{klaim} kegiatan dari pendaftaran Event Meta ditambahkan ke riwayatmu.')
 
     messages.success(request, f'Akun Wikimedia {wiki_username} sudah terhubung.')
     request.session['member_id'] = member.pk

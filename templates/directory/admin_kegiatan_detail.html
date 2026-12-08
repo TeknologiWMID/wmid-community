@@ -72,6 +72,12 @@
         <h1 class="kg-title">{{ kegiatan.judul }}</h1>
       </div>
       <div class="page-header-actions">
+        {% if kegiatan.meta_event_id %}
+        <form method="post" action="{% url 'admin_kegiatan_sync_meta' kegiatan.kode %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg>Ambil peserta dari Meta</button>
+        </form>
+        {% endif %}
         <button id="btn-imp" type="button" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-unggah"/></svg>Impor peserta</button>
         <a href="{% url 'admin_kegiatan_edit' kegiatan.kode %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg>Ubah kegiatan</a>
       </div>
@@ -90,7 +96,13 @@
     {% if kegiatan.lokasi %}
     <div class="detail-row"><span class="detail-key">Lokasi</span><span class="detail-val">{{ kegiatan.lokasi }}</span></div>
     {% endif %}
-    <div class="detail-row"><span class="detail-key">Sumber</span><span class="detail-val">{{ kegiatan.sumber|sumber_label }}</span></div>
+    <div class="detail-row"><span class="detail-key">Sumber</span><span class="detail-val">{{ kegiatan.sumber|sumber_label }}{% if kegiatan.diedit_admin and kegiatan.sumber == 'otomatis' %} <span class="meta">(sudah diubah admin, tidak ditimpa sinkron)</span>{% endif %}</span></div>
+    {% if kegiatan.meta_event_id %}
+    <div class="detail-row">
+      <span class="detail-key">Event Meta</span>
+      <span class="detail-val links"><a href="{{ kegiatan.meta_event_url }}" target="_blank" rel="noopener">Event Registration #{{ kegiatan.meta_event_id }}<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a></span>
+    </div>
+    {% endif %}
     <div class="detail-row">
       <span class="detail-key">Komunitas</span>
       <span class="detail-val">
@@ -144,7 +156,7 @@
               {% elif p.status == 'ditolak' %}<span class="st st-no"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Ditolak</span>
               {% else %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Menunggu verifikasi</span>{% endif %}
             </td>
-            <td class="meta">{{ p.catatan|default:"" }}</td>
+            <td class="meta">{% if p.dari_meta %}<span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Event Meta</span> {% endif %}{{ p.catatan|default:"" }}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -171,6 +183,16 @@
     </div>
     {% endif %}
   </section>
+
+  {% if peserta_meta_pending %}
+  <section class="card">
+    <h2 class="detail-section-title">Pendaftar Event Meta belum terhubung <span>{{ peserta_meta_pending|length }} orang</span></h2>
+    <p class="meta">Mereka mendaftar di Event Meta tapi belum punya akun di sini, atau belum menghubungkan akun Wikimedia. Begitu akun dengan username ini dihubungkan, kegiatan ini otomatis masuk riwayatnya sebagai peserta terverifikasi.</p>
+    <div class="chips" style="margin-top:12px">
+      {% for p in peserta_meta_pending %}<span class="chip chip-sm"><span class="code">@{{ p.wiki_username }}</span></span>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
 </div>
 
 <div id="imp-modal" class="sheet-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="imp-title">

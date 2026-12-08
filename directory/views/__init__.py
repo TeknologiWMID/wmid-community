@@ -10,6 +10,7 @@ from .admin import (
     admin_kegiatan_data,
     admin_kegiatan_export,
     admin_kegiatan_import,
+    admin_kegiatan_sync_meta,
     admin_kegiatan_detail,
     admin_kegiatan_edit,
     admin_kegiatan_tambah,
