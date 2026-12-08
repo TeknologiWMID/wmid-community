@@ -42,6 +42,7 @@
 
   <section class="card card-flush" aria-label="Daftar komunitas">
     <form method="get" class="filter-form" role="search">
+      {% if per_page != pilihan_per_page.0 %}<input type="hidden" name="per" value="{{ per_page }}">{% endif %}
       <div class="form-field input-icon">
         <label class="sr-only" for="f-q">Cari nama komunitas</label>
         <svg class="ico" aria-hidden="true"><use href="#i-cari"/></svg>

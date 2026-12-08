@@ -1,7 +1,17 @@
-{# Paginasi halaman pengurus. Variabel: page_obj, page_range, filter_params, noun (mis. "anggota") #}
-{% if page_obj.has_other_pages %}
+{# Paginasi halaman pengurus. Variabel: page_obj, page_range, filter_params, per_page, pilihan_per_page, noun (mis. "anggota") #}
 <div class="pagination-wrap">
-  <span class="pagination-info">Menampilkan {{ page_obj.start_index }}-{{ page_obj.end_index }} dari {{ page_obj.paginator.count }} {{ noun }}</span>
+  <div class="pagination-kiri">
+    {% if page_obj.paginator.count > pilihan_per_page.0 %}
+    <label class="baris-per">
+      <span>Baris per halaman</span>
+      <select onchange="const u = new window.URL(window.location.href); u.searchParams.set('per', this.value); u.searchParams.delete('page'); window.location.href = u;">
+        {% for n in pilihan_per_page %}<option value="{{ n }}" {% if n == per_page %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <span class="pagination-info">{% if page_obj.has_other_pages %}Menampilkan {{ page_obj.start_index }}-{{ page_obj.end_index }} dari {{ page_obj.paginator.count }} {{ noun }}{% else %}{{ page_obj.paginator.count }} {{ noun }}{% endif %}</span>
+  </div>
+  {% if page_obj.has_other_pages %}
   <nav class="pagination" aria-label="Halaman">
     {% if page_obj.has_previous %}
       <a href="?{{ filter_params }}&page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Halaman sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg></a>
@@ -19,7 +29,5 @@
       <span class="page-btn is-disabled" aria-hidden="true"><svg class="ico"><use href="#i-kanan"/></svg></span>
     {% endif %}
   </nav>
+  {% endif %}
 </div>
-{% else %}
-<div class="pagination-wrap"><span class="pagination-info">{{ page_obj.paginator.count }} {{ noun }}</span></div>
-{% endif %}

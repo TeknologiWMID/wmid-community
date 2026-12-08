@@ -384,6 +384,17 @@
     table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
     th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
     th { font-size: var(--t-13); font-weight: 700; color: var(--muted); white-space: nowrap; background: var(--surface); }
+    /* Tabel admin bergaya spreadsheet: garis di setiap sel, kepala abu-abu muda.
+       Border terpisah (bukan collapse) supaya garis sel judul ikut menempel saat digulir. */
+    .tbl-wrap table { border-collapse: separate; border-spacing: 0; }
+    .tbl-wrap th, .tbl-wrap td { border: 0 solid var(--line); border-width: 0 1px 1px 0; padding: 10px 12px; }
+    .tbl-wrap th { background: var(--subtle); color: var(--ink-2); font-size: var(--t-12); }
+    .tbl-wrap tr > :last-child { border-right-width: 0; }
+    /* Tabel panjang punya area gulir sendiri setinggi layar, supaya baris judul kolom tetap terlihat saat digulir */
+    @media (min-width: 721px) {
+      .tbl-wrap { max-height: calc(100dvh - var(--nav-h) - var(--s-6)); overflow: auto; }
+      .tbl-wrap thead th { position: sticky; top: 0; z-index: 2; }
+    }
     tbody tr:last-child td { border-bottom: 0; }
     .tbl-hover tbody tr:hover { background: var(--subtle); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -419,6 +430,9 @@
     .filter-sheet-head .form-label { font-size: var(--t-18); }
     .pagination-wrap { display:flex; align-items:center; justify-content:space-between; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); }
     .pagination-info { font-size: var(--t-14); color: var(--muted); }
+    .pagination-kiri { display:flex; align-items:center; gap: var(--s-4); flex-wrap: wrap; }
+    .baris-per { display:flex; align-items:center; gap: var(--s-2); font-size: var(--t-14); color: var(--muted); }
+    .baris-per select { width: auto; min-width: 76px; min-height: 36px; padding-block: 4px; font-size: var(--t-14); }
     .pagination { display:flex; gap: 4px; flex-wrap: wrap; align-items:center; }
     .page-btn {
       min-width: var(--tap); height: var(--tap); padding: 0 8px; display:inline-grid; place-items:center;
@@ -819,6 +833,17 @@
     var btnOk    = document.getElementById('hapus-modal-ok');
     var btnBatal = document.getElementById('hapus-modal-batal');
     var pendingBtn = null, lastFocus = null;
+
+    // Tabel yang sudah mentok di atas atau bawah meneruskan gulir ke halaman, tanpa menunggu gerakan baru
+    document.addEventListener('wheel', e => {
+      const w = e.target.closest && e.target.closest('.tbl-wrap');
+      if (!w || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || w.scrollHeight <= w.clientHeight) return;
+      const diAtas = w.scrollTop <= 0, diBawah = w.scrollTop + w.clientHeight >= w.scrollHeight - 1;
+      if ((e.deltaY < 0 && diAtas) || (e.deltaY > 0 && diBawah)) {
+        e.preventDefault();
+        window.scrollBy(0, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY);
+      }
+    }, { passive: false });
 
     window.confirmHapus = function(e, text, title, okLabel) {
       e.preventDefault();

@@ -28,7 +28,7 @@ def admin_komunitas(request, viewer):
     qs = qs.order_by(*sort_map.get(sort, sort_map['anggota']))
 
     return render_admin(request, viewer, 'admin_komunitas.html', 'komunitas', {
-        **paginate(qs, request, per_page=20),
+        **paginate(qs, request),
         'q': q, 'jenis': jenis, 'sort': sort,
     })
 

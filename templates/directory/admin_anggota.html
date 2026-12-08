@@ -29,6 +29,7 @@
 
   <section class="card card-flush" aria-label="Daftar anggota">
     <form method="get" class="filter-form" role="search">
+      {% if per_page != pilihan_per_page.0 %}<input type="hidden" name="per" value="{{ per_page }}">{% endif %}
       <div class="form-field input-icon">
         <label class="sr-only" for="f-q">Cari anggota</label>
         <span id="f-q-hint" class="sr-only">Cari menurut nama, username wiki, email, atau lokasi</span>
@@ -94,7 +95,7 @@
         <thead>
           <tr>
             <th scope="col">Anggota</th>
-            <th scope="col" class="num">Kegiatan terverifikasi</th>
+            <th scope="col" class="num">Kegiatan</th>
             <th scope="col">Ketersediaan</th>
             <th scope="col">Komunitas</th>
             <th scope="col">Keahlian</th>
@@ -109,10 +110,12 @@
                 <span class="mini-av" aria-hidden="true">{{ m.display_label|initials }}</span>
                 <div>
                   <a class="row-main" href="{% url 'admin_anggota_detail' m.pk %}">{{ m.display_label }}</a>
+                  {% if m.wikimedia_username or m.auth_method == 'import' %}
                   <div class="who-sub">
-                    {% if m.wikimedia_username %}@{{ m.wikimedia_username }}{% endif %}{% if m.wikimedia_username and m.location %} · {% endif %}{{ m.location }}
+                    {% if m.wikimedia_username %}@{{ m.wikimedia_username }}{% endif %}
                     {% if m.auth_method == 'import' %}<span class="tag-import" title="Akun dibuat dari impor peserta, pemiliknya belum mendaftar">Belum mendaftar</span>{% endif %}
                   </div>
+                  {% endif %}
                 </div>
               </div>
             </td>

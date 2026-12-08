@@ -61,7 +61,7 @@ def admin_kegiatan_data(request, viewer):
     qs = qs.order_by(order_map.get(sort, '-tanggal_mulai'))
 
     return render_admin(request, viewer, 'admin_kegiatan_data.html', 'kegiatan', {
-        **paginate(qs, request, per_page=20),
+        **paginate(qs, request),
         'q': q, 'jenis': jenis, 'sort': sort,
     })
 

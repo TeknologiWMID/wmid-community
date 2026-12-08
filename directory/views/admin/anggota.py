@@ -53,7 +53,7 @@ def admin_anggota(request, viewer):
     ).order_by('_is_import', *sort_map.get(sort, sort_map['nama']))
 
     return render_admin(request, viewer, 'admin_anggota.html', 'anggota', {
-        **paginate(qs, request, per_page=25),
+        **paginate(qs, request),
         'komunitas_all': Komunitas.objects.order_by('nama_komunitas'),
         'q': q, 'avail': avail, 'kom': kom, 'sort': sort,
     })

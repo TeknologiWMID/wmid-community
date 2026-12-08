@@ -37,13 +37,21 @@ def render_admin(request, viewer, template, aktif, konteks):
     return render(request, f'directory/{template}', {'member': viewer, 'active_admin': aktif, **konteks})
 
 
-def paginate(qs, request, per_page):
+BARIS_PER_HALAMAN = (25, 50, 100)
+
+
+def paginate(qs, request):
+    """Satu halaman tabel; jumlah baris dipilih pengguna lewat ?per= (25, 50, atau 100)."""
+    per_page = angka(request.GET.get('per'))
+    if per_page not in BARIS_PER_HALAMAN:
+        per_page = BARIS_PER_HALAMAN[0]
     paginator = Paginator(qs, per_page)
     page_obj  = paginator.get_page(request.GET.get('page'))
     page_range = list(paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1))
     params = request.GET.copy()
     params.pop('page', None)
-    return {'page_obj': page_obj, 'page_range': page_range, 'filter_params': params.urlencode()}
+    return {'page_obj': page_obj, 'page_range': page_range, 'filter_params': params.urlencode(),
+            'per_page': per_page, 'pilihan_per_page': BARIS_PER_HALAMAN}
 
 
 def angka(raw):
