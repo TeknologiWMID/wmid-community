@@ -1,3 +1,4 @@
+from datetime import datetime, timezone as dt_timezone
 from unittest import mock
 
 import requests
@@ -152,7 +153,8 @@ class GabungAkunBayanganTest(TestCase):
 
 @mock.patch('directory.views.auth.sync_contributions',
             return_value={'saved': 0, 'wikis_found': 0, 'wikis_synced': 0, 'errors': []})
-@mock.patch('directory.views.auth.fetch_profile', return_value={'sub': 4321, 'username': 'Sari'})
+@mock.patch('directory.views.auth.fetch_profile',
+            return_value={'sub': 4321, 'username': 'Sari', 'registered': '20200115083000'})
 @mock.patch('directory.views.auth.exchange_code_for_token', return_value={'access_token': 'token'})
 class HubungkanAkunWikimediaTest(TestCase):
     def test_menghubungkan_akun_menggabungkan_akun_bayangan(self, *_):
@@ -169,5 +171,6 @@ class HubungkanAkunWikimediaTest(TestCase):
         self.assertRedirects(resp, '/profil/', fetch_redirect_response=False)
         member.refresh_from_db()
         self.assertEqual((member.wikimedia_username, member.wikimedia_userid), ('Sari', '4321'))
+        self.assertEqual(member.registered_at, datetime(2020, 1, 15, 8, 30, tzinfo=dt_timezone.utc))
         self.assertFalse(Member.objects.filter(pk=bayangan.pk).exists())
         self.assertEqual(KegiatanAnggota.objects.get().member, member)

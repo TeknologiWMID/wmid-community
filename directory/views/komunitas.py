@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 
 from directory.models import Kegiatan, Komunitas, KomunitasAnggota, KomunitasAnggotaPending
 from directory.sinkron import sinkron_komunitas
-from .utils import get_session_member
+from .utils import get_session_member, tujuan_kembali
 
 
 logger = logging.getLogger(__name__)
@@ -104,7 +104,7 @@ def komunitas_join(request, slug):
 
     if KomunitasAnggota.objects.filter(member=member, komunitas=komunitas).exists():
         messages.info(request, f'Kamu sudah tergabung di {komunitas.nama_komunitas}.')
-        return redirect(request.POST.get('next', 'profile'))
+        return redirect(tujuan_kembali(request, 'profile'))
 
     existing = KomunitasAnggotaPending.objects.filter(member=member, komunitas=komunitas).first()
     if existing:
@@ -118,7 +118,7 @@ def komunitas_join(request, slug):
     else:
         KomunitasAnggotaPending.objects.create(member=member, komunitas=komunitas, tipe=KomunitasAnggotaPending.TIPE_GABUNG)
         messages.success(request, f'Permintaan bergabung dengan {komunitas.nama_komunitas} terkirim. Pengurus akan memeriksanya.')
-    return redirect(request.POST.get('next', 'profile'))
+    return redirect(tujuan_kembali(request, 'profile'))
 
 
 def komunitas_pending_cancel(request, slug):
@@ -127,7 +127,7 @@ def komunitas_pending_cancel(request, slug):
         return redirect('komunitas_list')
 
     KomunitasAnggotaPending.objects.filter(member=member, komunitas__slug=slug).delete()
-    return redirect(request.POST.get('next', 'profile_edit') + '#komunitas')
+    return redirect(tujuan_kembali(request, 'profile_edit') + '#komunitas')
 
 
 def komunitas_leave(request, slug):
@@ -142,7 +142,7 @@ def komunitas_leave(request, slug):
 
     if not KomunitasAnggota.objects.filter(member=member, komunitas=komunitas).exists():
         messages.info(request, 'Kamu tidak tergabung di komunitas ini.')
-        return redirect(request.POST.get('next', 'profile'))
+        return redirect(tujuan_kembali(request, 'profile'))
 
     _, created = KomunitasAnggotaPending.objects.get_or_create(
         member=member, komunitas=komunitas,
@@ -152,4 +152,4 @@ def komunitas_leave(request, slug):
         messages.success(request, f'Permintaan keluar dari {komunitas.nama_komunitas} terkirim. Pengurus akan memeriksanya.')
     else:
         messages.info(request, 'Permintaanmu sudah terkirim sebelumnya dan masih menunggu.')
-    return redirect(request.POST.get('next', 'profile'))
+    return redirect(tujuan_kembali(request, 'profile'))

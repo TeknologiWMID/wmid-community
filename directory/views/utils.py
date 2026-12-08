@@ -1,3 +1,6 @@
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+
 from directory.models import Member
 
 
@@ -10,6 +13,15 @@ def get_session_member(request):
     except Member.DoesNotExist:
         request.session.pop('member_id', None)
         return None
+
+
+def tujuan_kembali(request, default):
+    """Alamat dari field `next` bila mengarah ke situs ini sendiri, selain itu halaman default (nama URL)."""
+    tujuan = request.POST.get('next', '')
+    if tujuan and url_has_allowed_host_and_scheme(tujuan, allowed_hosts={request.get_host()},
+                                                  require_https=request.is_secure()):
+        return tujuan
+    return reverse(default)
 
 
 def store_sync_result(request, result: dict):

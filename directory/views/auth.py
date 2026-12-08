@@ -1,6 +1,6 @@
 import logging
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone as dt_timezone
 
 from django.contrib import messages
 from django.core.cache import cache
@@ -225,6 +225,9 @@ def _handle_account_link(request, profile, linking_member_id):
         for fmt in ('%Y%m%d%H%M%S', '%Y-%m-%dT%H:%M:%SZ', '%Y-%m-%dT%H:%M:%S%z'):
             try:
                 registered_at = datetime.strptime(str(registered_raw), fmt)
+                # Waktu dari MediaWiki selalu UTC
+                if registered_at.tzinfo is None:
+                    registered_at = registered_at.replace(tzinfo=dt_timezone.utc)
                 break
             except (ValueError, TypeError):
                 continue

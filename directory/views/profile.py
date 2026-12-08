@@ -7,6 +7,7 @@ from django.core.cache import cache
 from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggotaPending, Member
 from directory.wikimedia import sync_contributions
@@ -222,8 +223,10 @@ def riwayat_catat(request):
         catatan = request.POST.get('catatan', '').strip()[:200]
 
         if kegiatan_id:
-            from django.shortcuts import get_object_or_404
-            kegiatan = get_object_or_404(Kegiatan, pk=kegiatan_id)
+            kegiatan = Kegiatan.objects.filter(pk=kegiatan_id).first() if kegiatan_id.isdigit() else None
+            if not kegiatan:
+                messages.error(request, 'Kegiatan itu tidak ditemukan. Pilih lagi dari daftar.')
+                return redirect('riwayat_catat')
             _, created = KegiatanAnggota.objects.get_or_create(
                 kegiatan=kegiatan, member=member,
                 defaults={'role': role, 'catatan': catatan, 'status': KegiatanAnggota.STATUS_MENUNGGU, 'added_by': member},
@@ -243,7 +246,7 @@ def riwayat_catat(request):
                 return redirect('riwayat_catat')
 
             try:
-                tgl_mulai = datetime.combine(date.fromisoformat(mulai_str), time())
+                tgl_mulai = timezone.make_aware(datetime.combine(date.fromisoformat(mulai_str), time()))
             except (ValueError, TypeError):
                 messages.error(request, 'Tanggal mulai belum lengkap atau formatnya salah.')
                 return redirect('riwayat_catat')
@@ -259,7 +262,7 @@ def riwayat_catat(request):
 
             if selesai_str:
                 try:
-                    tgl_selesai = datetime.combine(date.fromisoformat(selesai_str), time())
+                    tgl_selesai = timezone.make_aware(datetime.combine(date.fromisoformat(selesai_str), time()))
                 except (ValueError, TypeError):
                     messages.error(request, 'Tanggal selesai belum lengkap atau formatnya salah.')
                     return redirect('riwayat_catat')
@@ -282,7 +285,7 @@ def riwayat_catat(request):
                 dibuat_oleh=member,
                 jenis_kegiatan=jenis,
             )
-            komunitas_ids = [i for i in request.POST.getlist('komunitas_id') if i]
+            komunitas_ids = [i for i in request.POST.getlist('komunitas_id') if i.isdigit()]
             if komunitas_ids:
                 kegiatan.komunitas.set(
                     Komunitas.objects.filter(pk__in=komunitas_ids)
@@ -297,12 +300,13 @@ def riwayat_catat(request):
         return redirect('profile')
 
     already_in_ids = member.riwayat_kegiatan.values_list('kegiatan_id', flat=True)
+    # Semua kegiatan resmi ditampilkan, termasuk tahun-tahun lalu, agar tetap bisa diklaim sukarelawan
     wmid_kegiatan = (
         Kegiatan.objects
         .filter(sumber__in=[Kegiatan.SUMBER_OTOMATIS, Kegiatan.SUMBER_ADMIN])
         .exclude(pk__in=already_in_ids)
         .only('pk', 'judul', 'tanggal_mulai', 'lokasi')
-        .order_by('-tanggal_mulai')[:150]
+        .order_by('-tanggal_mulai')
     )
     other_kegiatan = (
         Kegiatan.objects
