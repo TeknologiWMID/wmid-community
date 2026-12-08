@@ -9,7 +9,6 @@
   .kom-scroll { max-height: 320px; overflow-y: auto; margin: var(--s-3) calc(-1 * var(--s-2)) 0; padding-inline: var(--s-2); }
   .kom-checkbox-item { display:flex; align-items:center; gap: var(--s-3); min-height: var(--tap); padding: 6px 8px; border-radius: var(--r-control); cursor: pointer; }
   .kom-checkbox-item:hover { background: var(--subtle); }
-  .kom-label-sub { font-size: var(--t-12); color: var(--muted); font-family: var(--f-code); }
   @media (max-width: 720px) {
     .form-grid { grid-template-columns: minmax(0, 1fr); }
     .save-bar .btn { flex: 1; }
@@ -80,7 +79,6 @@
         <input type="checkbox" name="komunitas" value="{{ k.pk }}" {% if k.pk in kom_ids %}checked{% endif %}>
         <div style="min-width:0">
           <div style="font-weight:600;font-size:var(--t-14)">{{ k.nama_komunitas }}</div>
-          <div class="kom-label-sub">{{ k.kode }}</div>
         </div>
       </label>
       {% empty %}

@@ -89,16 +89,16 @@
     </a>
     <a href="{% url 'admin_kegiatan_data' %}">
       <b>{{ total_kegiatan }}</b>
-      <span class="q-name">Kegiatan resmi<svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></span>
+      <span class="q-name">Kegiatan<svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></span>
       <span class="q-desc">Kegiatan yang tercatat di direktori</span>
     </a>
   </nav>
 
   <div class="dash-grid">
     <section class="card">
-      <h2>Kegiatan resmi per bulan</h2>
+      <h2>Kegiatan per bulan</h2>
       <p class="meta">12 bulan terakhir</p>
-      <div class="chart-box"><canvas id="chartKegiatan" role="img" aria-label="Grafik batang jumlah kegiatan resmi per bulan, 12 bulan terakhir"></canvas></div>
+      <div class="chart-box"><canvas id="chartKegiatan" role="img" aria-label="Grafik batang jumlah kegiatan per bulan, 12 bulan terakhir"></canvas></div>
     </section>
     <section class="card">
       <h2>Anggota baru per bulan</h2>
@@ -147,7 +147,7 @@
           <span class="ml-end">{{ k.peserta_count }} peserta</span>
         </li>
         {% empty %}
-        <li class="empty-inline">Belum ada kegiatan resmi. Sinkronkan dari halaman Kegiatan.</li>
+        <li class="empty-inline">Belum ada kegiatan. Sinkronkan dari halaman Kegiatan.</li>
         {% endfor %}
       </ul>
     </section>

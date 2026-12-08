@@ -27,38 +27,6 @@ def avail_label(value):
     return AVAIL_LABELS.get(value, value or '')
 
 
-ROLE_ICONS = {
-    'peserta': 'r-peserta',
-    'pelatih': 'r-pelatih',
-    'panitia': 'r-panitia',
-    'juri': 'r-juri',
-    'penanggung_jawab': 'r-pj',
-    'narasumber': 'r-narasumber',
-    'lainnya': 'r-lainnya',
-}
-
-
-@register.filter
-def role_icon(value):
-    """ID simbol ikon untuk peran kegiatan."""
-    return ROLE_ICONS.get(value, 'r-lainnya')
-
-
-JENIS_ICONS = {
-    'daerah': 'j-daerah',
-    'bahasa': 'j-bahasa',
-    'proyek': 'j-proyek',
-    'klubWiki': 'j-klub',
-    'lainnya': 'r-lainnya',
-}
-
-
-@register.filter
-def jenis_icon(value):
-    """ID simbol ikon untuk jenis komunitas."""
-    return JENIS_ICONS.get(value, 'r-lainnya')
-
-
 SUMBER_LABELS = {
     'otomatis': 'Dari situs WMID',
     'manual-admin': 'Dibuat pengurus',

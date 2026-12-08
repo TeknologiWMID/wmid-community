@@ -4,7 +4,6 @@
 
 {% block head %}
 <style>
-  .page-kom { max-width: 1040px; }
   .kom-head { display:grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-5); align-items: start; }
   .kom-head .logo-box { width: 80px; height: 80px; font-size: var(--t-22); }
   .kom-head h1 { font-size: var(--t-28); }
@@ -32,7 +31,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-content page-kom">
+<div class="page-content">
   <a href="{% url 'komunitas_list' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Semua komunitas</a>
 
   <section class="card">
@@ -41,7 +40,7 @@
       <div style="min-width:0">
         <h1>{{ komunitas.nama_komunitas }}</h1>
         <div class="kom-line">
-          {% if komunitas.jenis_komunitas %}<span class="chip"><svg class="ico" aria-hidden="true"><use href="#{{ komunitas.jenis_komunitas|jenis_icon }}"/></svg>{{ komunitas.jenis_label }}</span>{% endif %}
+          {% if komunitas.jenis_komunitas %}<span>{{ komunitas.jenis_label }}</span>{% endif %}
           <span><b>{{ anggota_qs|length }}</b> anggota</span>
           <span><b>{{ kegiatan_qs|length }}</b> kegiatan</span>
           {% if is_member %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Kamu anggota komunitas ini</span>{% endif %}

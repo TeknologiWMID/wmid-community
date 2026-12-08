@@ -5,12 +5,11 @@
 
 {% block head %}
 <style>
-  .tbl-anggota { min-width: 1120px; }
-  .col-kontak { min-width: 200px; } .col-lokasi { min-width: 130px; }
-  .tbl-anggota td { font-size: var(--t-14); }
-  .tbl-anggota .chips { max-width: 230px; }
-  .contact { font-size: var(--t-13); color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
-  
+  .tbl-anggota { min-width: 980px; }
+  .tbl-anggota .who-sub { font-size: var(--t-13); color: var(--muted); margin-top: 2px; }
+  .tbl-anggota .who-sub .tag-import { margin-left: 2px; }
+  .teks-ringkas { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; color: var(--ink-2); }
+  .contact { min-width: 230px; font-size: var(--t-14); color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
 </style>
 {% endblock %}
 
@@ -95,13 +94,11 @@
         <thead>
           <tr>
             <th scope="col">Anggota</th>
-            <th scope="col" class="num">Riwayat terverifikasi</th>
+            <th scope="col" class="num">Kegiatan terverifikasi</th>
             <th scope="col">Ketersediaan</th>
             <th scope="col">Komunitas</th>
             <th scope="col">Keahlian</th>
-            <th scope="col" class="col-lokasi">Lokasi</th>
-            <th scope="col" class="col-kontak">Kontak</th>
-            <th scope="col">Terdaftar</th>
+            <th scope="col">Kontak</th>
           </tr>
         </thead>
         <tbody>
@@ -112,46 +109,36 @@
                 <span class="mini-av" aria-hidden="true">{{ m.display_label|initials }}</span>
                 <div>
                   <a class="row-main" href="{% url 'admin_anggota_detail' m.pk %}">{{ m.display_label }}</a>
-                  {% if m.wikimedia_username %}<div class="code">@{{ m.wikimedia_username }}</div>{% else %}<div class="empty-cell">Belum punya username wiki</div>{% endif %}
+                  <div class="who-sub">
+                    {% if m.wikimedia_username %}@{{ m.wikimedia_username }}{% endif %}{% if m.wikimedia_username and m.location %} · {% endif %}{{ m.location }}
+                    {% if m.auth_method == 'import' %}<span class="tag-import" title="Akun dibuat dari impor peserta, pemiliknya belum mendaftar">Belum mendaftar</span>{% endif %}
+                  </div>
                 </div>
               </div>
             </td>
             <td class="num"><span class="rj">{{ m.kg_verified }}</span></td>
             <td><span class="avail is-{{ m.availability }}">{{ m.availability|avail_label }}</span></td>
             <td>
-              <div class="chips">
-              {% for ka in m.keanggotaan.all %}
-                <span class="chip chip-sm"><span>{{ ka.komunitas.nama_komunitas|truncatechars:24 }}</span></span>
-              {% empty %}
-                <span class="empty-cell">Belum ada</span>
-              {% endfor %}
-              </div>
+              {% with kom=m.keanggotaan.all %}
+              {% if kom %}<div class="teks-ringkas">{{ kom.0.komunitas.nama_komunitas }}{% if kom|length > 1 %} <span class="muted">dan {{ kom|length|add:"-1" }} lainnya</span>{% endif %}</div>
+              {% else %}<span class="empty-cell">Belum ada</span>{% endif %}
+              {% endwith %}
             </td>
             <td>
               {% with skls=m.skills|split_skills %}
-              <div class="chips">
-              {% if skls %}{% for sk in skls %}<span class="chip chip-sm"><span>{{ sk }}</span></span>{% endfor %}
+              {% if skls %}<div class="teks-ringkas" title="{{ skls|join:', ' }}">{{ skls|join:", " }}</div>
               {% else %}<span class="empty-cell">Belum diisi</span>{% endif %}
-              </div>
               {% endwith %}
             </td>
-            <td class="col-lokasi">{% if m.location %}{{ m.location }}{% else %}<span class="empty-cell">Belum diisi</span>{% endif %}</td>
-            <td class="col-kontak">
+            <td>
               <div class="contact">
                 {% if m.email %}{{ m.email }}{% else %}<span class="empty-cell">Tanpa email</span>{% endif %}
                 {% if m.phone %}<br><span class="num">{{ m.phone }}</span>{% endif %}
               </div>
             </td>
-            <td>
-              {% if m.auth_method == 'import' %}
-                <span class="tag-import" title="Akun dibuat dari impor peserta, pemiliknya belum mendaftar">Belum mendaftar</span>
-              {% else %}
-                <span class="meta num" style="white-space:nowrap">{{ m.created_at|date:"d M Y" }}</span>
-              {% endif %}
-            </td>
           </tr>
           {% empty %}
-          <tr><td colspan="8">
+          <tr><td colspan="6">
             <div class="empty-state">
               <strong>Tidak ada anggota yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua anggota.</p>

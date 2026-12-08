@@ -5,8 +5,10 @@
 
 {% block head %}
 <style>
-  .tbl-kg { min-width: 1080px; }
-  .kg-title { max-width: 340px; }
+  .tbl-kg { min-width: 900px; }
+  .kg-title { max-width: 440px; }
+  .kg-sub { font-size: var(--t-13); color: var(--muted); margin-top: 2px; }
+  .teks-ringkas { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; color: var(--ink-2); }
 </style>
 {% endblock %}
 
@@ -81,12 +83,9 @@
           <tr>
             <th scope="col">Kegiatan</th>
             <th scope="col">Tanggal</th>
-            <th scope="col">Status</th>
-            <th scope="col">Jenis</th>
             <th scope="col">Komunitas</th>
             <th scope="col" class="num">Peserta</th>
             <th scope="col">Sumber</th>
-            <th scope="col">Lokasi</th>
           </tr>
         </thead>
         <tbody>
@@ -95,31 +94,26 @@
             <td>
               <div class="kg-title">
                 <a class="row-main" href="{% url 'admin_kegiatan_detail' k.kode %}">{{ k.judul }}</a>
-                <div class="code">{{ k.kode }}</div>
+                {% if k.jenis_kegiatan or k.lokasi %}<div class="kg-sub">{{ k.jenis_kegiatan }}{% if k.jenis_kegiatan and k.lokasi %} · {% endif %}{{ k.lokasi }}</div>{% endif %}
               </div>
             </td>
-            <td class="num" style="white-space:nowrap">{{ k.tanggal_mulai|date:"d M Y" }}</td>
-            <td>
+            <td style="white-space:nowrap">
+              <div class="num">{{ k.tanggal_mulai|date:"d M Y" }}</div>
               {% if k.sedang_berlangsung %}<span class="kg-state is-aktif">Berlangsung</span>
               {% elif k.sudah_selesai %}<span class="kg-state is-selesai">Selesai</span>
               {% else %}<span class="kg-state is-datang">Akan datang</span>{% endif %}
             </td>
-            <td>{% if k.jenis_kegiatan %}<span class="chip chip-sm"><span>{{ k.jenis_kegiatan }}</span></span>{% else %}<span class="empty-cell">Belum ditentukan</span>{% endif %}</td>
             <td>
-              <div class="chips" style="max-width:220px">
-              {% for kom in k.komunitas.all %}
-                <span class="chip chip-sm"><span>{{ kom.nama_komunitas|truncatechars:22 }}</span></span>
-              {% empty %}
-                <span class="empty-cell">Belum ada</span>
-              {% endfor %}
-              </div>
+              {% with kom=k.komunitas.all %}
+              {% if kom %}<div class="teks-ringkas">{{ kom.0.nama_komunitas }}{% if kom|length > 1 %} <span class="muted">dan {{ kom|length|add:"-1" }} lainnya</span>{% endif %}</div>
+              {% else %}<span class="empty-cell">Belum ada</span>{% endif %}
+              {% endwith %}
             </td>
             <td class="num"><span class="rj">{{ k.peserta_count }}</span></td>
             <td class="meta" style="white-space:nowrap">{% if k.sumber == 'otomatis' %}Dari situs WMID{% else %}{{ k.sumber|sumber_label }}{% endif %}</td>
-            <td>{% if k.lokasi %}{{ k.lokasi }}{% else %}<span class="empty-cell">Belum diisi</span>{% endif %}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="8">
+          <tr><td colspan="5">
             <div class="empty-state">
               <strong>Tidak ada kegiatan yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua kegiatan.</p>

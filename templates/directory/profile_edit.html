@@ -4,10 +4,8 @@
 
 {% block head %}
 <style>
-  .page-edit { max-width: 1040px; }
   .edit-grid { display:grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
   .edit-grid .card + .card { margin-top: 0; }
-  .form-grid-2 { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
   .bio-count { font-variant-numeric: tabular-nums; }
   .save-bar { display:flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-2); }
   .wiki-table th { width: 42%; }
@@ -27,7 +25,6 @@
   .kres form { margin: 0; flex-shrink: 0; }
   @media (max-width: 900px) { .edit-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); } }
   @media (max-width: 720px) {
-    .form-grid-2 { grid-template-columns: minmax(0, 1fr); }
     .save-bar {
       position: sticky; bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px)); z-index: 20;
       margin: var(--s-4) calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4);
@@ -39,7 +36,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-content page-edit">
+<div class="page-content">
   <a href="{% url 'profile' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Kembali ke profil</a>
   <div class="page-header">
     <div>
@@ -96,6 +93,7 @@
 
         <div class="form-divider"></div>
         <h2 class="form-section-title">Kontak dan lokasi</h2>
+        <div class="form-row">
         <div class="form-field">
           <label class="form-label" for="email">Email</label>
           {% if member.auth_method == 'email' %}
@@ -109,7 +107,8 @@
           <label class="form-label" for="phone">Nomor HP/WA <span class="opt">(opsional)</span></label>
           <input type="tel" id="phone" name="phone" value="{{ member.phone }}" maxlength="20" placeholder="+62 8xx xxxx xxxx" autocomplete="tel">
         </div>
-        <div data-location-form data-location="{{ member.location }}" class="form-grid-2">
+        </div>
+        <div data-location-form data-location="{{ member.location }}" class="form-row">
           <div class="form-field">
             <label class="form-label" for="location-province">Provinsi</label>
             <select id="location-province" name="location_province" data-location-province>
@@ -126,7 +125,7 @@
 
         <div class="form-divider"></div>
         <h2 class="form-section-title">Keanggotaan WMID</h2>
-        <div class="form-field">
+        <div class="form-field field-short">
           <label class="form-label" for="joined_wmid_at">Anggota WMID sejak</label>
           <input type="date" id="joined_wmid_at" name="joined_wmid_at" value="{% if member.joined_wmid_at %}{{ member.joined_wmid_at|date:'Y-m-d' }}{% endif %}" aria-describedby="joined-hint">
           <p class="form-hint" id="joined-hint">Kira-kira kapan kamu mulai aktif bersama Wikimedia Indonesia.</p>

@@ -88,7 +88,7 @@
           <span class="logo-box" aria-hidden="true">{% if k.logo %}<img src="{{ k.logo }}" alt="" loading="lazy">{% else %}{{ k.nama_komunitas|initials }}{% endif %}</span>
           <div style="min-width:0">
             <div class="k-name">{{ k.nama_komunitas }}</div>
-            {% if k.jenis_komunitas %}<span class="chip chip-sm" style="margin-top:4px"><svg class="ico" aria-hidden="true"><use href="#{{ k.jenis_komunitas|jenis_icon }}"/></svg>{{ k.jenis_label }}</span>{% endif %}
+            {% if k.jenis_komunitas %}<div class="meta">{{ k.jenis_label }}</div>{% endif %}
           </div>
         </div>
         {% if k.deskripsi %}<p class="k-desc">{{ k.deskripsi }}</p>{% else %}<p class="k-desc is-empty">Belum ada deskripsi.</p>{% endif %}

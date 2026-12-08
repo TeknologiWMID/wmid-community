@@ -59,19 +59,19 @@
   <div class="kegiatan-grid">
     {% for k in daftar %}
     <a href="{% url 'kegiatan_detail' k.kode %}" class="kegiatan-card">
-      <div class="kg-date" aria-hidden="true"><b>{{ k.tanggal_mulai|date:"d" }}</b><span>{{ k.tanggal_mulai|date:"M Y" }}</span></div>
+      <div class="kg-date" aria-hidden="true"><b>{{ k.tanggal_mulai|date:"d" }}</b><span>{{ k.tanggal_mulai|date:"M" }}</span></div>
       <div style="min-width:0">
         <div class="kegiatan-judul">{{ k.judul }}</div>
         <div class="kegiatan-meta">
           {% if k.sedang_berlangsung %}<span class="kg-state is-aktif">Sedang berlangsung</span>
           {% elif k.sudah_selesai %}<span class="kg-state is-selesai">Selesai</span>
           {% else %}<span class="kg-state is-datang">Akan datang</span>{% endif %}
-          <span class="num">{{ k.tanggal_mulai|date:"d M Y" }}{% if k.tanggal_mulai|date:"d M Y" != k.tanggal_selesai|date:"d M Y" %} - {{ k.tanggal_selesai|date:"d M Y" }}{% endif %}</span>
+          {% if k.tanggal_mulai|date:"Ymd" != k.tanggal_selesai|date:"Ymd" %}<span class="num">s.d. {{ k.tanggal_selesai|date:"d M Y" }}</span>{% endif %}
           {% if k.lokasi %}<span>{{ k.lokasi }}</span>{% endif %}
         </div>
-        {% if k.komunitas.exists %}
-        <div class="kegiatan-meta"><span>{{ k.komunitas.first.nama_komunitas }}{% if k.komunitas.count > 1 %} dan {{ k.komunitas.count|add:"-1" }} lainnya{% endif %}</span></div>
-        {% endif %}
+        {% with kom=k.komunitas.all %}{% if kom %}
+        <div class="kegiatan-meta"><span>{{ kom.0.nama_komunitas }}{% if kom|length > 1 %} dan {{ kom|length|add:"-1" }} lainnya{% endif %}</span></div>
+        {% endif %}{% endwith %}
       </div>
     </a>
     {% endfor %}
@@ -102,7 +102,7 @@
   {% else %}
   <div class="card empty-state">
     <strong>Belum ada kegiatan.</strong>
-    <p>Kegiatan resmi akan muncul setelah pengurus menyinkronkan data dari situs WMID.</p>
+    <p>Kegiatan akan muncul setelah pengurus menyinkronkan data dari situs WMID.</p>
     {% if member.is_admin %}
     <form method="post" action="{% url 'sync_kegiatan' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-primary">Sinkronkan sekarang</button></form>
     {% endif %}

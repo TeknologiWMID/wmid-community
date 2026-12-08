@@ -34,8 +34,7 @@
       <div style="min-width:0">
         <h1 class="id-name">{{ komunitas.nama_komunitas }}</h1>
         <div class="id-line">
-          <span class="code">{{ komunitas.kode }}</span>
-          {% if komunitas.jenis_komunitas %}<span class="chip"><svg class="ico" aria-hidden="true"><use href="#{{ komunitas.jenis_komunitas|jenis_icon }}"/></svg>{{ komunitas.jenis_label }}</span>{% endif %}
+          {% if komunitas.jenis_komunitas %}<span>{{ komunitas.jenis_label }}</span>{% endif %}
           {% if komunitas.is_active %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Aktif</span>{% else %}<span class="st st-idle">Tidak aktif</span>{% endif %}
           {% if komunitas.pranala_informasi %}<a href="{{ komunitas.pranala_informasi }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:4px;font-size:var(--t-14);font-weight:700">Halaman komunitas<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a>{% endif %}
         </div>
@@ -98,7 +97,7 @@
     <h2 class="detail-section-title">Kegiatan <span>{{ kegiatan_qs.count }}</span></h2>
     {% if jenis_summary %}
     <div class="jenis-sum">
-      {% for jenis, n in jenis_summary.items %}<span class="chip">{{ jenis }} <b>{{ n }}</b></span>{% endfor %}
+      {% for jenis, n in jenis_summary.items %}<span>{{ jenis }} <b>{{ n }}</b></span>{% endfor %}
     </div>
     {% endif %}
     {% if kegiatan_qs %}
@@ -119,7 +118,6 @@
           <tr class="row-link">
             <td>
               <a class="row-main" href="{% url 'kegiatan_detail' kg.kode %}">{{ kg.judul }}</a>
-              <div class="code">{{ kg.kode }}</div>
             </td>
             <td class="num" style="white-space:nowrap">{{ kg.tanggal_mulai|date:"d M Y" }}</td>
             <td>
@@ -127,7 +125,7 @@
               {% elif kg.sedang_berlangsung %}<span class="kg-state is-aktif">Berlangsung</span>
               {% else %}<span class="kg-state is-datang">Akan datang</span>{% endif %}
             </td>
-            <td>{% if kg.jenis_kegiatan %}<span class="chip chip-sm"><span>{{ kg.jenis_kegiatan }}</span></span>{% else %}<span class="empty-cell">Belum ditentukan</span>{% endif %}</td>
+            <td>{% if kg.jenis_kegiatan %}{{ kg.jenis_kegiatan }}{% else %}<span class="empty-cell">Belum ditentukan</span>{% endif %}</td>
             <td>{% if kg.lokasi %}{{ kg.lokasi }}{% else %}<span class="empty-cell">Belum diisi</span>{% endif %}</td>
             <td class="num"><span class="rj">{{ kg.peserta_count }}</span></td>
           </tr>

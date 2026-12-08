@@ -166,7 +166,7 @@
       <li>
         <div class="rel-main">
           <a href="{% url 'kegiatan_detail' kg.kode %}" style="font-weight:700">{{ kg.judul }}</a>
-          <div class="meta"><span class="code">{{ kg.kode }}</span> · <span class="num">{{ kg.tanggal_mulai|date:"d M Y" }}</span>{% if kg.jenis_kegiatan %} · {{ kg.jenis_kegiatan }}{% endif %}</div>
+          <div class="meta"><span class="num">{{ kg.tanggal_mulai|date:"d M Y" }}</span>{% if kg.jenis_kegiatan %} · {{ kg.jenis_kegiatan }}{% endif %}</div>
         </div>
         <form method="post">
           {% csrf_token %}

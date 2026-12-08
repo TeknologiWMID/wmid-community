@@ -86,7 +86,6 @@
         <thead>
           <tr>
             <th scope="col">Komunitas</th>
-            <th scope="col">Jenis</th>
             <th scope="col" class="num">Anggota</th>
             <th scope="col" class="num">Kegiatan</th>
             <th scope="col" class="col-sebaran">Sebaran kegiatan</th>
@@ -109,13 +108,9 @@
                 <span class="logo-box" aria-hidden="true">{% if k.logo %}<img src="{{ k.logo }}" alt="" loading="lazy">{% else %}{{ k.nama_komunitas|initials }}{% endif %}</span>
                 <div>
                   <a class="row-main" href="{% url 'admin_komunitas_detail' k.slug %}">{{ k.nama_komunitas }}</a>
-                  <div class="code">{{ k.kode }}</div>
+                  {% if k.jenis_komunitas %}<div class="meta">{{ k.jenis_label }}</div>{% endif %}
                 </div>
               </div>
-            </td>
-            <td>
-              {% if k.jenis_komunitas %}<span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#{{ k.jenis_komunitas|jenis_icon }}"/></svg><span>{{ k.jenis_label }}</span></span>
-              {% else %}<span class="empty-cell">Belum ditentukan</span>{% endif %}
             </td>
             <td class="num"><span class="rj">{{ k.anggota_count }}</span></td>
             <td class="num"><span class="rj">{{ k.kg_count }}</span></td>
@@ -145,7 +140,7 @@
             <td class="num col-jenis-detail">{{ k.kg_lainnya|default:"0" }}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="14">
+          <tr><td colspan="13">
             <div class="empty-state">
               <strong>Tidak ada komunitas yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua komunitas.</p>

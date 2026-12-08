@@ -30,11 +30,11 @@
 
       --f-ui: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
       --f-code: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-      --t-12:.75rem; --t-13:.8125rem; --t-14:.875rem; --t-16:1rem; --t-18:1.125rem; --t-22:1.375rem; --t-28:1.75rem; --t-36:2.25rem;
+      --t-12:.8125rem; --t-13:.875rem; --t-14:.9375rem; --t-16:1rem; --t-18:1.1875rem; --t-22:1.5rem; --t-28:2rem; --t-36:2.5rem;
       --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-8:32px; --s-10:40px; --s-14:56px;
       --r-control:6px; --r-card:12px; --r-round:999px;
-      --tap:44px; --max-app:1200px;
-      --nav-h:60px; --bottomnav-h:58px;
+      --tap:46px; --max-app:1280px;
+      --nav-h:64px; --bottomnav-h:58px;
 
       /* Alias token lama: dipakai oleh gaya inline yang dibangun JavaScript. */
       --c-primary:var(--primary); --c-primary-dark:var(--primary-strong); --c-primary-light:var(--primary-soft);
@@ -85,7 +85,7 @@
     }
     .site-header-inner {
       max-width: var(--max-app); margin: 0 auto; height: var(--nav-h);
-      padding-inline: var(--s-4); display: flex; align-items: center; gap: var(--s-2);
+      padding-inline: var(--s-6); display: flex; align-items: center; gap: var(--s-2);
     }
     .site-logo { display:flex; flex-direction:column; justify-content:center; text-decoration:none; color:var(--ink); line-height:1.15; margin-right: auto; }
     .site-logo b { font-size: var(--t-16); font-weight: 800; letter-spacing: -.01em; }
@@ -158,10 +158,10 @@
 
     /* ── Tata letak halaman ────────────────────────────────────────────── */
     .container { max-width: var(--max-app); margin: 0 auto; padding-inline: var(--s-4); }
-    .page-content { max-width: var(--max-app); margin: 0 auto; padding: var(--s-6) var(--s-4) var(--s-14); }
-    .page-narrow { max-width: 760px; }
-    .page-form { max-width: 680px; }
-    .page-header { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap: var(--s-3); margin-bottom: var(--s-6); }
+    .page-content { max-width: var(--max-app); margin: 0 auto; padding: var(--s-8) var(--s-6) var(--s-14); }
+    .page-narrow { max-width: 960px; }
+    .page-form { max-width: 880px; }
+    .page-header { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap: var(--s-3); margin-bottom: var(--s-8); }
     .page-header > div:first-child { min-width: 0; flex: 1 1 280px; }
     .page-header-actions { display:flex; gap: var(--s-2); flex-wrap: wrap; align-items:center; }
     .page-title { font-size: var(--t-28); font-weight: 800; letter-spacing: -.02em; }
@@ -175,13 +175,15 @@
     .stack-sm { display:grid; gap: var(--s-3); min-width: 0; }
     @media (max-width: 720px) {
       .page-content { padding: var(--s-4) var(--s-4) var(--s-10); }
+      .site-header-inner { padding-inline: var(--s-4); }
+      th, td { padding: 12px; }
       h1, .page-title { font-size: var(--t-22); }
       .page-header { margin-bottom: var(--s-4); }
       .stack { gap: var(--s-4); }
     }
 
     /* ── Panel ─────────────────────────────────────────────────────────── */
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s-6); min-width: 0; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s-8); min-width: 0; }
     .card + .card { margin-top: var(--s-5); }
     .card-flush { padding: 0; overflow: hidden; }
     .card-head { display:flex; align-items:center; justify-content:space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
@@ -293,17 +295,20 @@
     }
 
     /* ── Form ──────────────────────────────────────────────────────────── */
-    .form-field { display:grid; gap: 6px; margin-bottom: var(--s-5); min-width: 0; }
+    .form-field { display:grid; gap: 8px; align-content: start; margin-bottom: var(--s-6); min-width: 0; }
+    /* Beberapa field pendek dalam satu baris; turun jadi satu kolom bila sempit */
+    .field-short { max-width: 320px; }
+    .form-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 var(--s-5); align-items: start; }
     .form-label { font-size: var(--t-14); font-weight: 700; color: var(--ink); }
     .form-label .opt, .opt { font-weight: 500; color: var(--muted); }
     .form-hint { font-size: var(--t-13); color: var(--muted); line-height: 1.5; }
-    .form-section-title { font-size: var(--t-16); font-weight: 800; margin-bottom: var(--s-4); }
-    .form-divider { height: 1px; background: var(--line); margin: var(--s-6) 0; }
+    .form-section-title { font-size: var(--t-18); font-weight: 800; margin-bottom: var(--s-5); }
+    .form-divider { height: 1px; background: var(--line); margin: var(--s-8) 0; }
     .form-actions { display:flex; gap: var(--s-2); flex-wrap: wrap; align-items:center; margin-top: var(--s-2); }
     input[type="text"], input[type="email"], input[type="password"], input[type="date"],
     input[type="datetime-local"], input[type="url"], input[type="search"], input[type="tel"],
     input[type="number"], textarea, select {
-      width: 100%; min-height: var(--tap); padding: 10px 12px;
+      width: 100%; min-height: var(--tap); padding: 11px 14px;
       border: 1px solid var(--line-strong); border-radius: var(--r-control);
       background: var(--surface); color: var(--ink);
       font-family: var(--f-ui); font-size: var(--t-16); line-height: 1.4;
@@ -394,8 +399,8 @@
     /* ── Tabel (kepadatan Meja) ────────────────────────────────────────── */
     .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
     table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    th { font-size: var(--t-12); font-weight: 700; color: var(--muted); letter-spacing: .02em; white-space: nowrap; background: var(--surface); }
+    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: var(--t-13); font-weight: 700; color: var(--muted); white-space: nowrap; background: var(--surface); }
     tbody tr:last-child td { border-bottom: 0; }
     .tbl-hover tbody tr:hover { background: var(--subtle); }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -411,7 +416,7 @@
     .kv-table th { width: 38%; white-space: normal; font-size: var(--t-13); font-weight: 600; color: var(--muted); letter-spacing: 0; vertical-align: top; }
 
     /* Baris label-nilai */
-    .detail-row { display:grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: var(--s-3); padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--t-14); }
+    .detail-row { display:grid; grid-template-columns: minmax(120px, 30%) minmax(0, 1fr); gap: var(--s-4); padding: 14px 0; border-bottom: 1px solid var(--line); font-size: var(--t-14); }
     .detail-row:last-child { border-bottom: 0; }
     .detail-key { color: var(--muted); font-weight: 600; }
     .detail-val, .detail-muted { color: var(--ink); overflow-wrap: anywhere; min-width: 0; }

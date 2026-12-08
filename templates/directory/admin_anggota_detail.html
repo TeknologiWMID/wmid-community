@@ -65,7 +65,7 @@
         <span class="detail-key">Keahlian</span>
         <span class="detail-val">
           {% with skls=target.skills|split_skills %}
-          {% if skls %}<span class="chips">{% for sk in skls %}<span class="chip chip-sm"><span>{{ sk }}</span></span>{% endfor %}</span>{% else %}Belum diisi{% endif %}
+          {% if skls %}{{ skls|join:", " }}{% else %}Belum diisi{% endif %}
           {% endwith %}
         </span>
       </div>
@@ -80,7 +80,6 @@
           {% for ka in koms %}
           <div class="detail-row" style="grid-template-columns:minmax(0,1fr) auto">
             <a href="{% url 'admin_komunitas_detail' ka.komunitas.slug %}" style="font-weight:700">{{ ka.komunitas.nama_komunitas }}</a>
-            <span class="code">{{ ka.komunitas.kode }}</span>
           </div>
           {% endfor %}
         {% else %}
@@ -96,7 +95,7 @@
         <div class="detail-row"><span class="detail-key">Terakhir disinkronkan</span><span class="detail-val">{{ target.last_synced_at|date:"d M Y, H.i"|default:"Belum pernah" }}</span></div>
         <div class="detail-row">
           <span class="detail-key">Grup pengguna wiki</span>
-          <span class="detail-val">{% if target.groups %}<span class="chips">{% for g in target.groups %}<span class="chip chip-sm"><span>{{ g }}</span></span>{% endfor %}</span>{% else %}Belum ada data{% endif %}</span>
+          <span class="detail-val">{% if target.groups %}{{ target.groups|join:", " }}{% else %}Belum ada data{% endif %}</span>
         </div>
       </section>
 
@@ -127,10 +126,9 @@
           <tr>
             <td>
               <a href="{% url 'kegiatan_detail' r.kegiatan.kode %}" style="font-weight:700">{{ r.kegiatan.judul }}</a>
-              <div class="code">{{ r.kegiatan.kode }}</div>
             </td>
             <td class="num" style="white-space:nowrap">{{ r.kegiatan.tanggal_mulai|date:"d M Y" }}</td>
-            <td><span class="chip"><svg class="ico" aria-hidden="true"><use href="#{{ r.role|role_icon }}"/></svg>{{ r.get_role_display }}</span></td>
+            <td>{{ r.get_role_display }}</td>
             <td>
               {% if r.status == 'terverifikasi' %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Terverifikasi</span>
               {% else %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Menunggu verifikasi</span>{% endif %}

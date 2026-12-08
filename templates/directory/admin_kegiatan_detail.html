@@ -67,7 +67,7 @@
           {% if kegiatan.sedang_berlangsung %}<span class="kg-state is-aktif">Berlangsung</span>
           {% elif kegiatan.sudah_selesai %}<span class="kg-state is-selesai">Selesai</span>
           {% else %}<span class="kg-state is-datang">Akan datang</span>{% endif %}
-          {% if kegiatan.jenis_kegiatan %}<span class="chip chip-sm"><span>{{ kegiatan.jenis_kegiatan }}</span></span>{% endif %}
+          {% if kegiatan.jenis_kegiatan %}<span class="meta">{{ kegiatan.jenis_kegiatan }}</span>{% endif %}
         </div>
         <h1 class="kg-title">{{ kegiatan.judul }}</h1>
       </div>
@@ -115,7 +115,7 @@
     <div class="detail-row">
       <span class="detail-key">Komunitas</span>
       <span class="detail-val">
-        {% if kegiatan.komunitas.all %}<span class="chips">{% for k in kegiatan.komunitas.all %}<span class="chip chip-sm"><span>{{ k.nama_komunitas }}</span></span>{% endfor %}</span>
+        {% if kegiatan.komunitas.all %}{{ kegiatan.komunitas.all|join:", " }}
         {% else %}Belum ada komunitas terkait{% endif %}
       </span>
     </div>
@@ -159,14 +159,14 @@
                 </div>
               </div>
             </td>
-            <td><span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#{{ p.role|role_icon }}"/></svg>{{ p.get_role_display }}</span></td>
+            <td>{{ p.get_role_display }}</td>
             <td>
               {% if p.member.belum_terhubung %}<span class="st st-wait" title="Terdaftar di Event Meta, tapi belum mendaftar atau menghubungkan akun Wikimedia di situs ini"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Belum terhubung</span>
               {% elif p.status == 'terverifikasi' %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Terverifikasi</span>
               {% elif p.status == 'ditolak' %}<span class="st st-no"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg>Ditolak</span>
               {% else %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Menunggu verifikasi</span>{% endif %}
             </td>
-            <td class="meta">{% if p.dari_meta %}<span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Event Meta</span> {% endif %}{{ p.catatan|default:"" }}</td>
+            <td class="meta">{% if p.dari_meta %}Dari Event Meta{% if p.catatan %}. {% endif %}{% endif %}{{ p.catatan|default:"" }}</td>
           </tr>
           {% endfor %}
         </tbody>

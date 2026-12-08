@@ -3,7 +3,6 @@
 
 {% block head %}
 <style>
-  .page-catat { max-width: 720px; }
   .kegiatan-search-wrap { position: relative; }
   .kegiatan-search-wrap.is-hidden { display: none; }
   .kegiatan-list-box {
@@ -27,9 +26,6 @@
   .clear-selection-btn:hover { background: var(--subtle); }
 
   .manual-fields.is-hidden { display: none; }
-  .fields-3 { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--s-4); }
-  .fields-2 { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
-  .group-title { font-size: var(--t-16); font-weight: 800; margin-bottom: var(--s-4); }
 
   .komunitas-chips { display:flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--s-2); }
   .komunitas-chips:empty { display: none; }
@@ -43,7 +39,6 @@
 
   .save-bar { display:flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-6); }
   @media (max-width: 720px) {
-    .fields-3, .fields-2 { grid-template-columns: minmax(0, 1fr); }
     .save-bar {
       position: sticky; bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px)); z-index: 20;
       margin: var(--s-4) calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4);
@@ -55,7 +50,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-content page-catat">
+<div class="page-content page-form">
   <a href="{% url 'profile' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Kembali ke profil</a>
   <div class="page-header">
     <div>
@@ -76,7 +71,7 @@
             <svg class="ico" aria-hidden="true"><use href="#i-cari"/></svg>
             <input type="text" id="kegiatan-search-input" name="judul" required autocomplete="off"
                    placeholder="Ketik nama kegiatan" aria-describedby="judul-hint"
-                   role="combobox" aria-controls="kegiatan-list-box" aria-autocomplete="list">
+                   role="combobox" aria-controls="kegiatan-list-box" aria-autocomplete="list" aria-expanded="false">
           </div>
           <div class="kegiatan-list-box" id="kegiatan-list-box" role="listbox"></div>
         </div>
@@ -88,12 +83,12 @@
           </div>
           <button type="button" class="clear-selection-btn" id="clear-selection-btn">Ganti</button>
         </div>
-        <p class="form-hint" id="judul-hint">Kegiatan resmi WMID muncul saat kamu mengetik. Tidak ada di daftar? Tulis saja namanya, lalu isi detailnya di bawah.</p>
+        <p class="form-hint" id="judul-hint">Ketik untuk mencari, lalu pilih dari daftar. Kalau kegiatannya tidak ada, tulis namanya dan lengkapi detailnya di bawah.</p>
       </div>
 
       <div class="manual-fields" id="manual-fields">
-        <p class="group-title">Detail kegiatan</p>
-        <div class="fields-3">
+        <h2 class="form-section-title">Detail kegiatan</h2>
+        <div class="form-row">
           <div class="form-field">
             <label class="form-label" for="tanggal_mulai">Tanggal mulai</label>
             <input type="date" id="tanggal_mulai" name="tanggal_mulai" required>
@@ -110,7 +105,7 @@
         </div>
       </div>
 
-      <div class="fields-2">
+      <div class="form-row">
         <div class="form-field">
           <label class="form-label" for="role">Peranmu</label>
           <select id="role" name="role">
@@ -162,13 +157,13 @@
 
 {# ── Data JSON ─────────────────────────────────────────────────────────────── #}
 <script type="application/json" id="wmid-kegiatan-data">
-[{% for k in wmid_kegiatan %}{"id":{{ k.pk }},"judul":"{{ k.judul|escapejs }}","tanggal":"{{ k.tanggal_mulai|date:'d M Y' }}","lokasi":"{{ k.lokasi|default:''|escapejs }}","type":"wmid"}{% if not forloop.last %},{% endif %}{% endfor %}]
+[{% for k in wmid_kegiatan %}{"id":{{ k.pk }},"judul":"{{ k.judul|escapejs }}","tanggal":"{{ k.tanggal_mulai|date:'d M Y' }}","lokasi":"{{ k.lokasi|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
 </script>
 <script type="application/json" id="other-kegiatan-data">
-[{% for k in other_kegiatan %}{"id":{{ k.pk }},"judul":"{{ k.judul|escapejs }}","tanggal":"{{ k.tanggal_mulai|date:'d M Y' }}","lokasi":"{{ k.lokasi|default:''|escapejs }}","type":"other"}{% if not forloop.last %},{% endif %}{% endfor %}]
+[{% for k in other_kegiatan %}{"id":{{ k.pk }},"judul":"{{ k.judul|escapejs }}","tanggal":"{{ k.tanggal_mulai|date:'d M Y' }}","lokasi":"{{ k.lokasi|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
 </script>
 <script type="application/json" id="komunitas-data">
-[{% for k in komunitas_all %}{"id":{{ k.pk }},"nama":"{{ k.nama_komunitas|escapejs }}","kode":"{{ k.kode|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+[{% for k in komunitas_all %}{"id":{{ k.pk }},"nama":"{{ k.nama_komunitas|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
 </script>
 <script>
 (function() {
@@ -190,26 +185,45 @@
   const manualJenis    = document.getElementById('manual-fields-jenis');
   const manualKomunitas= document.getElementById('manual-fields-komunitas');
   const tanggalInput   = document.getElementById('tanggal_mulai');
+  const judulHint      = document.getElementById('judul-hint');
 
   let selectedKegiatanId = null;
 
   /* ── Kegiatan search ───────────────────────────────────────────────────── */
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let activeIndex = -1;
+
+  function closeList() {
+    listBox.classList.remove('is-open');
+    searchInput.setAttribute('aria-expanded', 'false');
+    searchInput.removeAttribute('aria-activedescendant');
+    activeIndex = -1;
+  }
+
   function openList(items) {
-    if (!items.length) { listBox.classList.remove('is-open'); return; }
+    if (!items.length) { closeList(); return; }
     listBox.innerHTML = items.map(k => {
       const meta = [k.tanggal, k.lokasi].filter(Boolean).join(' · ');
-      const badge = k.type === 'other'
-        ? `<span class="chip chip-sm" style="margin-left:6px;vertical-align:1px">Dicatat anggota</span>`
-        : `<span class="chip chip-sm chip-soft" style="margin-left:6px;vertical-align:1px">Resmi WMID</span>`;
-      return `<div class="kegiatan-option" role="option" data-id="${k.id}" tabindex="-1">
-        <div class="kegiatan-option-title">${k.judul}${badge}</div>
-        ${meta ? `<div class="kegiatan-option-meta">${meta}</div>` : ''}
+      return `<div class="kegiatan-option" role="option" id="kg-opt-${k.id}" data-id="${k.id}">
+        <div class="kegiatan-option-title">${esc(k.judul)}</div>
+        ${meta ? `<div class="kegiatan-option-meta">${esc(meta)}</div>` : ''}
       </div>`;
     }).join('');
     listBox.querySelectorAll('.kegiatan-option').forEach(el => {
       el.addEventListener('mousedown', e => { e.preventDefault(); selectKegiatan(parseInt(el.dataset.id)); });
     });
     listBox.classList.add('is-open');
+    searchInput.setAttribute('aria-expanded', 'true');
+    activeIndex = -1;
+  }
+
+  function moveActive(step) {
+    const opts = listBox.querySelectorAll('.kegiatan-option');
+    if (!opts.length) return;
+    activeIndex = (activeIndex + step + opts.length) % opts.length;
+    opts.forEach((el, i) => el.classList.toggle('is-focused', i === activeIndex));
+    opts[activeIndex].scrollIntoView({ block: 'nearest' });
+    searchInput.setAttribute('aria-activedescendant', opts[activeIndex].id);
   }
 
   function selectKegiatan(id) {
@@ -227,7 +241,8 @@
     manualJenis.classList.add('is-hidden');
     manualKomunitas.classList.add('is-hidden');
     tanggalInput.required   = false;
-    listBox.classList.remove('is-open');
+    judulHint.hidden        = true;
+    closeList();
   }
 
   function clearSelection() {
@@ -241,6 +256,7 @@
     manualJenis.classList.remove('is-hidden');
     manualKomunitas.classList.remove('is-hidden');
     tanggalInput.required   = true;
+    judulHint.hidden        = false;
     searchInput.focus();
   }
 
@@ -249,8 +265,22 @@
   searchInput.addEventListener('input', () => {
     if (searchInput.readOnly) return;
     const q = searchInput.value.trim().toLowerCase();
-    if (!q) { listBox.classList.remove('is-open'); return; }
+    if (!q) { closeList(); return; }
     openList(ALL_KEGIATAN.filter(k => k.judul.toLowerCase().includes(q)).slice(0, 10));
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    const terbuka = listBox.classList.contains('is-open');
+    if (e.key === 'ArrowDown' && terbuka) { e.preventDefault(); moveActive(1); }
+    else if (e.key === 'ArrowUp' && terbuka) { e.preventDefault(); moveActive(-1); }
+    else if (e.key === 'Escape') { closeList(); }
+    else if (e.key === 'Enter' && terbuka) {
+      // Enter memilih kegiatan dari daftar, bukan mengirim formulir
+      e.preventDefault();
+      const opts = listBox.querySelectorAll('.kegiatan-option');
+      const pilih = opts[activeIndex >= 0 ? activeIndex : 0];
+      if (pilih) selectKegiatan(parseInt(pilih.dataset.id));
+    }
   });
 
   searchInput.addEventListener('focus', () => {
@@ -260,7 +290,7 @@
 
   document.addEventListener('click', e => {
     if (!e.target.closest('.kegiatan-search-wrap') && !e.target.closest('#selected-kegiatan-card'))
-      listBox.classList.remove('is-open');
+      closeList();
   });
 
   /* ── Komunitas search ──────────────────────────────────────────────────── */
@@ -274,7 +304,7 @@
     addedKomIds.add(k.id);
     const chip = document.createElement('span');
     chip.className = 'komunitas-chip';
-    chip.innerHTML = `${k.nama}<button type="button" aria-label="Lepaskan ${k.nama}">&#10005;</button><input type="hidden" name="komunitas_id" value="${k.id}">`;
+    chip.innerHTML = `${esc(k.nama)}<button type="button" aria-label="Lepaskan ${esc(k.nama)}">&#10005;</button><input type="hidden" name="komunitas_id" value="${k.id}">`;
     chip.querySelector('button').addEventListener('click', () => {
       addedKomIds.delete(k.id);
       chip.remove();
@@ -289,7 +319,7 @@
       komDropdown.innerHTML = '<div class="combo-empty">Tidak ada komunitas yang cocok.</div>';
     } else {
       komDropdown.innerHTML = items.map(k =>
-        `<div class="komunitas-dd-item" data-id="${k.id}"><span style="font-weight:700">${k.nama}</span> <span class="code">${k.kode}</span></div>`
+        `<div class="komunitas-dd-item" data-id="${k.id}">${esc(k.nama)}</div>`
       ).join('');
       komDropdown.querySelectorAll('.komunitas-dd-item').forEach(el => {
         el.addEventListener('click', () => addKomChip(ALL_KOMUNITAS.find(k => k.id === parseInt(el.dataset.id))));

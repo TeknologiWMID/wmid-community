@@ -86,7 +86,6 @@
       <li>
         <div class="rel-main">
           <div style="font-weight:700">{{ k.nama_komunitas }}</div>
-          <div class="code">{{ k.kode }}</div>
         </div>
         <form method="post">
           {% csrf_token %}
@@ -101,7 +100,7 @@
     {% endif %}
 
     <script id="komunitas-data" type="application/json">
-      [{% for k in komunitas_tersedia %}{"id":{{ k.id }},"nama":"{{ k.nama_komunitas|escapejs }}","kode":"{{ k.kode }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+      [{% for k in komunitas_tersedia %}{"id":{{ k.id }},"nama":"{{ k.nama_komunitas|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
     </script>
     <form method="post">
       {% csrf_token %}
@@ -127,7 +126,7 @@
         <div class="rel-main">
           <div style="font-weight:700">{{ ka.member.display_label }}</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:2px">
-            <span class="chip chip-sm"><svg class="ico" aria-hidden="true"><use href="#{{ ka.role|role_icon }}"/></svg>{{ ka.get_role_display }}</span>
+            <span class="meta">{{ ka.get_role_display }}</span>
             {% if ka.status == 'menunggu' %}<span class="st st-wait"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Menunggu verifikasi</span>
             {% elif ka.status == 'terverifikasi' %}<span class="st st-ok"><svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>Terverifikasi</span>{% endif %}
           </div>
@@ -163,7 +162,7 @@
     items.slice(0, 40).forEach(k => {
       const d = document.createElement('div');
       d.className = 'search-dropdown-item';
-      d.innerHTML = `<div style="font-weight:700">${k.nama}</div><div class="code">${k.kode}</div>`;
+      d.innerHTML = `<div style="font-weight:700">${k.nama}</div>`;
       d.addEventListener('mousedown', e => {
         e.preventDefault();
         input.value  = k.nama;

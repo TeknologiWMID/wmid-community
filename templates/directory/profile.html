@@ -4,7 +4,6 @@
 
 {% block head %}
 <style>
-  .page-profile { max-width: 1040px; }
   .id-card { display:grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-5); align-items: center; }
   .id-name { font-size: var(--t-28); font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .id-line { display:flex; flex-wrap: wrap; gap: 6px 16px; align-items:center; margin-top: 6px; }
@@ -67,7 +66,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-content page-profile">
+<div class="page-content">
 
   <section class="card" aria-labelledby="nama">
     <div class="id-card">
@@ -145,7 +144,7 @@
             <div class="rw-body" style="min-width:0">
               <div class="rw-title">{{ entry.kegiatan.judul }}</div>
               <div class="rw-sub">
-                <span class="chip"><svg class="ico" aria-hidden="true"><use href="#{{ entry.role|role_icon }}"/></svg>{{ entry.get_role_display }}</span>
+                <span class="meta">{{ entry.get_role_display }}</span>
                 {% if entry.kegiatan.lokasi %}<span class="meta">{{ entry.kegiatan.lokasi }}</span>{% endif %}
               </div>
               {% if entry.status == 'menunggu' %}

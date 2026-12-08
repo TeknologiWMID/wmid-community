@@ -5,7 +5,7 @@
 
 {% block head %}
 <style>
-  .queue { max-width: 760px; }
+  .queue { max-width: 960px; }
   .q-group + .q-group { margin-top: var(--s-8); }
   .q-group > p { color: var(--muted); font-size: var(--t-14); margin-top: 4px; }
   .req-list { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: grid; gap: var(--s-3); }
@@ -94,8 +94,6 @@
               <div class="req-name">{{ entry.member.display_label }}</div>
               <div class="req-what">Mencatat diri sebagai {{ entry.get_role_display|lower }} di <a href="{% url 'admin_kegiatan_detail' entry.kegiatan.kode %}">{{ entry.kegiatan.judul }}</a></div>
               <div class="req-meta">
-                <span class="chip"><svg class="ico" aria-hidden="true"><use href="#{{ entry.role|role_icon }}"/></svg>{{ entry.get_role_display }}</span>
-                <span class="code">{{ entry.kegiatan.kode }}</span>
                 <span class="meta">Dikirim {{ entry.created_at|date:"d M Y" }}</span>
               </div>
               {% if entry.catatan %}
