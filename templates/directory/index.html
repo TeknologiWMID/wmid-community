@@ -29,6 +29,12 @@
   .il-cap-dalam { fill: none; stroke: var(--success); stroke-width: 1.5; stroke-dasharray: 4 3; }
   .il-cap-centang { fill: none; stroke: var(--success); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 
+  /* Pita pemberitahuan tahap pengembangan, tepat di bawah header */
+  .pita-uji { background: var(--ink); color: var(--surface); }
+  .pita-uji p { max-width: var(--max-app); margin: 0 auto; padding: 10px var(--s-6); font-size: var(--t-14); text-align: center; }
+  .pita-uji .ico { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+  .pita-uji strong { font-weight: 800; }
+
   /* Pita berlatar putih */
   .band-putih { background: var(--surface); border-block: 1px solid var(--line); }
 
@@ -85,6 +91,9 @@
 {% endblock %}
 
 {% block content %}
+<div class="pita-uji" role="note">
+  <p><svg class="ico" aria-hidden="true"><use href="#i-peringatan"/></svg><strong>Situs ini masih tahap pengembangan.</strong> Beberapa fitur dan tampilan masih bisa berubah dan terus disesuaikan.</p>
+</div>
 <div class="home">
 
   {# ── Pembuka ─────────────────────────────────────────────────────────── #}
