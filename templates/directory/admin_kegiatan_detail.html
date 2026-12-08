@@ -96,11 +96,20 @@
     {% if kegiatan.lokasi %}
     <div class="detail-row"><span class="detail-key">Lokasi</span><span class="detail-val">{{ kegiatan.lokasi }}</span></div>
     {% endif %}
-    <div class="detail-row"><span class="detail-key">Sumber</span><span class="detail-val">{{ kegiatan.sumber|sumber_label }}{% if kegiatan.diedit_admin and kegiatan.sumber == 'otomatis' %} <span class="meta">(sudah diubah admin, tidak ditimpa sinkron)</span>{% endif %}</span></div>
+    <div class="detail-row"><span class="detail-key">Sumber</span><span class="detail-val">{{ kegiatan.sumber|sumber_label }}</span></div>
     {% if kegiatan.meta_event_id %}
     <div class="detail-row">
       <span class="detail-key">Event Meta</span>
-      <span class="detail-val links"><a href="{{ kegiatan.meta_event_url }}" target="_blank" rel="noopener">Event Registration #{{ kegiatan.meta_event_id }}<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a></span>
+      <span class="detail-val links">
+        <a href="{{ kegiatan.meta_event_url }}" target="_blank" rel="noopener">Event Registration #{{ kegiatan.meta_event_id }}<svg class="ico ico-sm" aria-hidden="true"><use href="#i-luar"/></svg></a>
+        <span class="muted">{% if kegiatan.meta_disinkron_at %}Peserta terakhir diambil {{ kegiatan.meta_disinkron_at|date:"j M Y, H.i" }}{% else %}Peserta belum pernah diambil{% endif %}</span>
+      </span>
+    </div>
+    {% endif %}
+    {% if kegiatan.meta_peserta_privat %}
+    <div class="note note-warn" role="status">
+      <svg class="ico" aria-hidden="true"><use href="#i-peringatan"/></svg>
+      <span>{{ kegiatan.meta_peserta_privat }} pendaftar Event Meta memilih privat, jadi namanya tidak bisa diambil. Tambahkan mereka manual lewat <b>Impor peserta</b> atau dari halaman ubah anggota.</span>
     </div>
     {% endif %}
     <div class="detail-row">

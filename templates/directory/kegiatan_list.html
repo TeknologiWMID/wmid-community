@@ -16,6 +16,17 @@
   .kegiatan-judul { font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
   .kegiatan-meta { display:flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: var(--t-13); color: var(--muted); align-items: center; }
   .kg-list-pager { display:flex; justify-content:center; margin-top: var(--s-6); }
+  .tahun-tabs { display:flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: var(--r-control); background: var(--subtle); width: fit-content; max-width: 100%; margin-bottom: var(--s-5); }
+  .tahun-tabs a {
+    display:inline-flex; align-items:center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 4px;
+    color: var(--ink-2); font-size: var(--t-14); font-weight: 700; text-decoration: none;
+  }
+  .tahun-tabs a:hover { color: var(--ink); }
+  .tahun-tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .tahun-tabs a span { color: var(--muted); font-weight: 600; font-size: var(--t-13); }
+  .bulan-judul { font-size: var(--t-18); font-weight: 700; margin: var(--s-6) 0 var(--s-3); }
+  .bulan-judul:first-of-type { margin-top: 0; }
+  .bulan-judul span { font-size: var(--t-14); color: var(--muted); font-weight: 700; margin-left: 6px; }
   @media (max-width: 720px) { .kegiatan-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); } .page-btn.pg-num { display: none; } }
 </style>
 {% endblock %}
@@ -29,14 +40,24 @@
     </div>
     {% if member.is_admin %}
     <div class="page-header-actions">
-      <a href="{% url 'sync_kegiatan' %}" class="btn btn-secondary" aria-label="Sinkronkan dari situs WMID"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg><span class="btn-label-m">Sinkronkan dari situs WMID</span></a>
+      <form method="post" action="{% url 'sync_kegiatan' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-secondary" aria-label="Sinkronkan dari situs WMID"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg><span class="btn-label-m">Sinkronkan dari situs WMID</span></button></form>
     </div>
     {% endif %}
   </div>
 
-  {% if kegiatan.object_list %}
+  {% if per_tahun|length > 1 %}
+  <nav class="tahun-tabs" aria-label="Tahun">
+    {% for t in per_tahun %}
+    <a href="?tahun={{ t.tahun }}"{% if t.tahun == tahun %} aria-current="page"{% endif %}>{{ t.tahun }} <span>{{ t.jumlah }}</span></a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if per_bulan %}
+  {% for bulan, jumlah, daftar in per_bulan %}
+  <h2 class="bulan-judul">{{ bulan|date:"F Y" }} <span>{{ jumlah }} kegiatan</span></h2>
   <div class="kegiatan-grid">
-    {% for k in kegiatan %}
+    {% for k in daftar %}
     <a href="{% url 'kegiatan_detail' k.kode %}" class="kegiatan-card">
       <div class="kg-date" aria-hidden="true"><b>{{ k.tanggal_mulai|date:"d" }}</b><span>{{ k.tanggal_mulai|date:"M Y" }}</span></div>
       <div style="min-width:0">
@@ -55,22 +76,23 @@
     </a>
     {% endfor %}
   </div>
+  {% endfor %}
 
   {% if page_obj.has_other_pages %}
   <div class="kg-list-pager">
     <nav class="pagination" aria-label="Halaman">
       {% if page_obj.has_previous %}
-      <a href="?page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Halaman sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg></a>
+      <a href="?tahun={{ tahun }}&amp;page={{ page_obj.previous_page_number }}" class="page-btn" aria-label="Halaman sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg></a>
       {% else %}
       <span class="page-btn disabled" aria-hidden="true"><svg class="ico"><use href="#i-kiri"/></svg></span>
       {% endif %}
       {% for p in page_range %}
         {% if p == paginator.ELLIPSIS %}<span class="page-ellipsis page-btn pg-num">…</span>
         {% elif p == page_obj.number %}<span class="page-btn active" aria-current="page">{{ p }}</span>
-        {% else %}<a href="?page={{ p }}" class="page-btn pg-num">{{ p }}</a>{% endif %}
+        {% else %}<a href="?tahun={{ tahun }}&amp;page={{ p }}" class="page-btn pg-num">{{ p }}</a>{% endif %}
       {% endfor %}
       {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Halaman berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></a>
+      <a href="?tahun={{ tahun }}&amp;page={{ page_obj.next_page_number }}" class="page-btn" aria-label="Halaman berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-kanan"/></svg></a>
       {% else %}
       <span class="page-btn disabled" aria-hidden="true"><svg class="ico"><use href="#i-kanan"/></svg></span>
       {% endif %}
@@ -82,7 +104,7 @@
     <strong>Belum ada kegiatan.</strong>
     <p>Kegiatan resmi akan muncul setelah pengurus menyinkronkan data dari situs WMID.</p>
     {% if member.is_admin %}
-    <a href="{% url 'sync_kegiatan' %}" class="btn btn-primary">Sinkronkan sekarang</a>
+    <form method="post" action="{% url 'sync_kegiatan' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-primary">Sinkronkan sekarang</button></form>
     {% endif %}
   </div>
   {% endif %}

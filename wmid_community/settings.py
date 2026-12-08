@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -86,6 +87,9 @@ WIKIMEDIA_TOKEN_URL = 'https://meta.wikimedia.org/w/rest.php/oauth2/access_token
 WIKIMEDIA_PROFILE_URL = 'https://meta.wikimedia.org/w/rest.php/oauth2/resource/profile'
 
 DASHBOARD_API_BASE_URL = os.environ.get('DASHBOARD_API_BASE_URL', 'https://dashboard.wikimedia.or.id/api/v1')
+# Kegiatan yang mulai sebelum tanggal ini (YYYY-MM-DD) tidak diambil dari dashboard dan dihapus
+# oleh `manage.py kosongkan_kegiatan`. Kosong = semua kegiatan.
+KEGIATAN_MULAI = date.fromisoformat(os.environ['KEGIATAN_MULAI']) if os.environ.get('KEGIATAN_MULAI') else None
 
 CONTRIB_PROJECT = os.environ.get('CONTRIB_PROJECT', 'id.wikipedia.org')
 

@@ -219,8 +219,11 @@ class Kegiatan(models.Model):
     external_slug     = models.CharField(max_length=255, null=True, blank=True, unique=True)
     # ID Event Registration di Meta-Wiki (dari dashboard), sumber daftar peserta
     meta_event_id     = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    # True setelah admin mengubah kegiatan di sini: sinkron dari dashboard tidak lagi menimpa isinya
-    diedit_admin      = models.BooleanField(default=False)
+    meta_disinkron_at = models.DateTimeField(null=True, blank=True)
+    # Pendaftar yang memilih privat di Meta: tidak bisa diambil, perlu ditambahkan manual
+    meta_peserta_privat = models.PositiveIntegerField(null=True, blank=True)
+    # Field yang sudah disesuaikan admin di sini: sinkron dari dashboard tidak menimpanya
+    field_dikunci     = models.JSONField(default=list, blank=True)
     dibuat_oleh       = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
                                           related_name='kegiatan_dibuat')
     created_at        = models.DateTimeField(auto_now_add=True)
@@ -254,6 +257,13 @@ class Kegiatan(models.Model):
             last_num = int(last.kode.split('-')[-1])
             return f'{prefix}{str(last_num + 1).zfill(4)}'
         return f'{prefix}0001'
+
+    def kunci_field(self, *fields):
+        """Tandai field yang disesuaikan admin agar tidak ditimpa sinkron dari dashboard."""
+        baru = [f for f in fields if f not in self.field_dikunci]
+        if baru:
+            self.field_dikunci = self.field_dikunci + baru
+            self.save(update_fields=['field_dikunci'])
 
     @property
     def meta_event_url(self):

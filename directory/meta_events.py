@@ -1,4 +1,7 @@
 """Peserta kegiatan dari Event Registration (ekstensi CampaignEvents) di Meta-Wiki."""
+import logging
+import re
+
 import requests
 from django.conf import settings
 from django.db import transaction
@@ -6,9 +9,13 @@ from django.utils import timezone
 
 from .models import KegiatanAnggota, KomunitasAnggota, KomunitasAnggotaPending, Member
 
+logger = logging.getLogger(__name__)
+
 META_REST = 'https://meta.wikimedia.org/w/rest.php/campaignevents/v0'
+META_EVENT_DETAILS = 'https://meta.wikimedia.org/wiki/Special:EventDetails/{id}'
 TIMEOUT = 15
 PAGE_SIZE = 20  # jumlah peserta per halaman dari API Meta
+_RE_TOTAL = re.compile(r'"wgCampaignEventsEventDetailsParticipantsTotal":(\d+)')
 
 
 def fetch_participants(event_id: int) -> list:
@@ -33,6 +40,23 @@ def fetch_participants(event_id: int) -> list:
         last_id = batch[-1]['participant_id']
 
 
+def fetch_total_participants(event_id: int):
+    """Jumlah semua pendaftar termasuk yang privat. API tidak menyediakannya, jadi dibaca dari
+    konfigurasi halaman Special:EventDetails. None bila tidak terbaca."""
+    try:
+        resp = requests.get(
+            META_EVENT_DETAILS.format(id=event_id),
+            headers={'User-Agent': settings.WIKIMEDIA_USER_AGENT},
+            timeout=TIMEOUT,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        logger.warning('Jumlah pendaftar Event Meta %s tidak terbaca: %s', event_id, e)
+        return None
+    m = _RE_TOTAL.search(resp.text)
+    return int(m.group(1)) if m else None
+
+
 @transaction.atomic
 def sync_peserta_meta(kegiatan, admin) -> dict:
     """Samakan peserta kegiatan dengan pendaftar Event Meta.
@@ -43,8 +67,11 @@ def sync_peserta_meta(kegiatan, admin) -> dict:
     - Yang batal di Meta: dihapus, tapi hanya yang dulu masuk lewat Meta.
     """
     usernames = set(fetch_participants(kegiatan.meta_event_id))
+    total = fetch_total_participants(kegiatan.meta_event_id)
+    privat = max(total - len(usernames), 0) if total is not None else None
     now = timezone.now()
-    hasil = {'baru': 0, 'diverifikasi': 0, 'belum_terhubung': 0, 'dihapus': 0, 'total_meta': len(usernames)}
+    hasil = {'baru': 0, 'diverifikasi': 0, 'belum_terhubung': 0, 'dihapus': 0,
+             'total_meta': len(usernames), 'privat': privat}
 
     members = {m.wikimedia_username: m for m in Member.objects.filter(wikimedia_username__in=usernames)}
     for username in usernames - members.keys():
@@ -79,6 +106,8 @@ def sync_peserta_meta(kegiatan, admin) -> dict:
      .filter(riwayat_kegiatan=None, keanggotaan=None)
      .delete())
 
+    kegiatan.meta_disinkron_at, kegiatan.meta_peserta_privat = now, privat
+    kegiatan.save(update_fields=['meta_disinkron_at', 'meta_peserta_privat'])
     return hasil
 
 

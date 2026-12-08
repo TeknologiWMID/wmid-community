@@ -106,6 +106,8 @@ def resync(request):
     member = get_session_member(request)
     if not member:
         return redirect('index')
+    if request.method != 'POST':
+        return redirect('profile')
     cache_key = f'resync_cooldown:{member.pk}'
     if cache.get(cache_key):
         messages.warning(request, 'Suntinganmu baru saja disinkronkan. Kamu bisa sinkronkan lagi setelah 5 menit.')

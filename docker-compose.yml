@@ -1,3 +1,10 @@
+x-app-db: &app-db
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: wmid_community
+  DB_USER: wmid
+  DB_PASSWORD: ${DB_PASSWORD:-wmidpass}
+
 services:
   db:
     image: postgres:16-alpine
@@ -20,17 +27,27 @@ services:
     ports:
       - "127.0.0.1:${WEB_PORT:-8000}:8000"
     env_file: .env
-    environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-      DB_NAME: wmid_community
-      DB_USER: wmid
-      DB_PASSWORD: ${DB_PASSWORD:-wmidpass}
+    environment: *app-db
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - static_files:/app/staticfiles
+
+  # Sinkron otomatis setiap hari: komunitas, kegiatan, peserta Event Meta, suntingan wiki.
+  # Migrasi tetap dijalankan oleh web; layanan ini hanya menunggu jadwal.
+  sinkron:
+    build: .
+    restart: unless-stopped
+    entrypoint: []
+    command: python manage.py sinkron --jadwal ${SINKRON_JAM:-02:00}
+    env_file: .env
+    environment:
+      <<: *app-db
+      PYTHONUNBUFFERED: "1"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres_data:

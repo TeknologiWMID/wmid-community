@@ -90,7 +90,7 @@
       <div class="id-actions">
         <a href="{% url 'profile_edit' %}" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg>Ubah profil</a>
         {% if member.wiki_verified %}
-        <a href="{% url 'resync' %}" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg>Sinkronkan suntingan</a>
+        <form method="post" action="{% url 'resync' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg>Sinkronkan suntingan</button></form>
         {% else %}
         <a href="{% url 'oauth_login' %}" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Hubungkan akun Wikimedia</a>
         {% endif %}
@@ -228,7 +228,7 @@
         </details>
         {% else %}
         <div class="empty-inline" style="margin-top:var(--s-4)">
-          Belum ada suntingan yang tersimpan. <a href="{% url 'resync' %}">Sinkronkan sekarang</a> untuk menarik suntingan terbarumu.
+          Belum ada suntingan yang tersimpan. <form method="post" action="{% url 'resync' %}" class="form-contents">{% csrf_token %}<button type="submit" class="link-btn" style="font-size:inherit;min-height:0;padding:0">Sinkronkan sekarang</button></form> untuk menarik suntingan terbarumu.
         </div>
         {% endif %}
         {% endif %}

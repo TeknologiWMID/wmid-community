@@ -74,7 +74,7 @@
         <button id="btn-map" type="button" aria-pressed="false" onclick="setView('map')"><svg class="ico" aria-hidden="true"><use href="#i-peta"/></svg>Peta</button>
       </div>
       {% if member.is_admin %}
-      <a href="{% url 'sync_komunitas' %}" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg>Sinkronkan dari situs WMID</a>
+      <form method="post" action="{% url 'sync_komunitas' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-secondary"><svg class="ico" aria-hidden="true"><use href="#i-sinkron"/></svg>Sinkronkan dari situs WMID</button></form>
       {% endif %}
     </div>
   </div>
@@ -100,7 +100,7 @@
       <strong>Belum ada komunitas.</strong>
       {% if member.is_admin %}
         <p>Tarik datanya dari situs WMID untuk mulai.</p>
-        <a href="{% url 'sync_komunitas' %}" class="btn btn-primary">Sinkronkan sekarang</a>
+        <form method="post" action="{% url 'sync_komunitas' %}" class="form-contents">{% csrf_token %}<button type="submit" class="btn btn-primary">Sinkronkan sekarang</button></form>
       {% else %}
         <p>Daftar komunitas belum diisi. Hubungi pengurus WMID.</p>
       {% endif %}

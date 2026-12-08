@@ -34,13 +34,6 @@ def _paginate(qs, request, per_page=25):
     return page_obj, page_range, params.urlencode()
 
 
-def _tandai_diedit(kegiatan):
-    """Kegiatan yang diubah admin di sini tidak lagi ditimpa sinkron dari dashboard."""
-    if not kegiatan.diedit_admin:
-        kegiatan.diedit_admin = True
-        kegiatan.save(update_fields=['diedit_admin'])
-
-
 def _pending_count():
     kg = KegiatanAnggota.objects.filter(status=KegiatanAnggota.STATUS_MENUNGGU).count()
     kom = KomunitasAnggotaPending.objects.count()
@@ -452,7 +445,7 @@ def admin_komunitas_edit(request, slug):
             try:
                 kg = Kegiatan.objects.get(pk=int(hapus_kg))
                 komunitas.kegiatan.remove(kg)
-                _tandai_diedit(kg)
+                kg.kunci_field('komunitas')
             except (ValueError, TypeError, Kegiatan.DoesNotExist):
                 pass
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
@@ -478,7 +471,7 @@ def admin_komunitas_edit(request, slug):
                 try:
                     kg = Kegiatan.objects.get(pk=int(kg_id))
                     komunitas.kegiatan.add(kg)
-                    _tandai_diedit(kg)
+                    kg.kunci_field('komunitas')
                 except (ValueError, TypeError, Kegiatan.DoesNotExist):
                     pass
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
@@ -767,7 +760,7 @@ def admin_kegiatan_edit(request, kode):
         if hapus_kom:
             try:
                 kegiatan.komunitas.remove(Komunitas.objects.get(pk=int(hapus_kom)))
-                _tandai_diedit(kegiatan)
+                kegiatan.kunci_field('komunitas')
             except (ValueError, TypeError, Komunitas.DoesNotExist):
                 pass
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
@@ -778,16 +771,18 @@ def admin_kegiatan_edit(request, kode):
             if kom_id:
                 try:
                     kegiatan.komunitas.add(Komunitas.objects.get(pk=int(kom_id)))
-                    _tandai_diedit(kegiatan)
+                    kegiatan.kunci_field('komunitas')
                 except (ValueError, TypeError, Komunitas.DoesNotExist):
                     pass
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
 
         # Main save
+        lama = {f: getattr(kegiatan, f) for f in
+                ('judul', 'deskripsi', 'lokasi', 'jenis_kegiatan', 'tanggal_mulai', 'tanggal_selesai')}
         judul = request.POST.get('judul', '').strip()
         if judul:
             kegiatan.judul = judul
-        kegiatan.deskripsi = request.POST.get('deskripsi', '')
+        kegiatan.deskripsi = request.POST.get('deskripsi', '').replace('\r\n', '\n').strip()
         kegiatan.lokasi    = request.POST.get('lokasi', '').strip()
 
         new_jenis = request.POST.get('jenis_kegiatan', '')
@@ -801,13 +796,17 @@ def admin_kegiatan_edit(request, kode):
                 if dt:
                     if timezone.is_naive(dt):
                         dt = timezone.make_aware(dt)
-                    setattr(kegiatan, attr, dt)
+                    # Formulir hanya sampai menit: detik yang tersimpan bukan perubahan
+                    if dt != getattr(kegiatan, attr).replace(second=0, microsecond=0):
+                        setattr(kegiatan, attr, dt)
 
-        kegiatan.diedit_admin = True
-        kegiatan.save(update_fields=[
-            'judul', 'deskripsi', 'lokasi', 'jenis_kegiatan',
-            'tanggal_mulai', 'tanggal_selesai', 'diedit_admin',
-        ])
+        # Hanya field yang benar-benar diubah yang dikunci dari sinkron dashboard
+        diubah = [f for f, v in lama.items() if getattr(kegiatan, f) != v]
+        if not diubah:
+            messages.info(request, 'Tidak ada yang berubah.')
+            return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
+        kegiatan.field_dikunci = kegiatan.field_dikunci + [f for f in diubah if f not in kegiatan.field_dikunci]
+        kegiatan.save(update_fields=diubah + ['field_dikunci', 'updated_at'])
         messages.success(request, 'Perubahan kegiatan tersimpan.')
         return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
 
@@ -861,7 +860,10 @@ def admin_kegiatan_sync_meta(request, kode):
              f"{hasil['diverifikasi']} diverifikasi, {hasil['belum_terhubung']} belum terhubung ke akun di sini")
     if hasil['dihapus']:
         pesan += f", {hasil['dihapus']} dihapus karena batal di Meta"
-    messages.success(request, pesan + '.')
+    pesan += '.'
+    if hasil['privat']:
+        pesan += f" {hasil['privat']} pendaftar memilih privat dan tidak bisa diambil: tambahkan manual."
+    messages.success(request, pesan)
     return redirect('admin_kegiatan_detail', kode=kode)
 
 

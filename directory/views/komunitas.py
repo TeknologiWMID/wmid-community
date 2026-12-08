@@ -1,13 +1,13 @@
 import logging
 import json
 
-import requests as _req
-from django.conf import settings
+import requests
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 
 from directory.models import Kegiatan, Komunitas, KomunitasAnggota, KomunitasAnggotaPending
+from directory.sinkron import sinkron_komunitas
 from .utils import get_session_member
 
 
@@ -15,53 +15,18 @@ logger = logging.getLogger(__name__)
 
 def sync_komunitas(request):
     member = get_session_member(request)
-    if not member or not member.is_admin:
+    if not member or not member.is_admin or request.method != 'POST':
         return redirect('komunitas_list')
 
-    API_URL = settings.DASHBOARD_API_BASE_URL + '/communities'
     try:
-        resp = _req.get(API_URL, timeout=15)
-        resp.raise_for_status()
-        payload = resp.json()
-    except Exception as e:
+        hasil = sinkron_komunitas()
+    except (requests.RequestException, ValueError) as e:
         logger.warning('Sinkronisasi komunitas gagal: %s', e)
         messages.error(request, 'Data dari situs WMID tidak bisa diambil saat ini. Coba lagi nanti.')
         return redirect('komunitas_list')
 
-    if not payload.get('success'):
-        logger.warning('API komunitas mengembalikan success=false')
-        messages.error(request, 'Data dari situs WMID tidak bisa diambil saat ini. Coba lagi nanti.')
-        return redirect('komunitas_list')
-
-    raw = payload.get('data', [])
-    if isinstance(raw, dict) and 'data' in raw:
-        raw = raw['data']
-
-    created = skipped = 0
-    for item in raw:
-        slug = (item.get('slug') or '').strip()
-        if not slug:
-            skipped += 1
-            continue
-        _, was_created = Komunitas.objects.get_or_create(
-            slug=slug,
-            defaults={
-                'nama_komunitas':    (item.get('nama_komunitas') or '').strip()[:200],
-                'jenis_komunitas':   (item.get('jenis_komunitas') or '').strip()[:50],
-                'logo':              (item.get('logo_url') or '')[:500],
-                'deskripsi':         (item.get('deskripsi') or '').strip(),
-                'pranala_informasi': (item.get('pranala') or '')[:500],
-                'latitude':          float(item['latitude']) if item.get('latitude') else None,
-                'longitude':         float(item['longitude']) if item.get('longitude') else None,
-                'is_active':         bool(item.get('is_active', True)),
-            }
-        )
-        if was_created:
-            created += 1
-        else:
-            skipped += 1
-
-    messages.success(request, f'Sinkronisasi selesai: {created} komunitas baru, {skipped} sudah ada sebelumnya.')
+    messages.success(request, f"Sinkronisasi selesai: {hasil['baru']} komunitas baru, "
+                              f"{hasil['sudah_ada']} sudah ada sebelumnya.")
     return redirect('komunitas_list')
 
 
