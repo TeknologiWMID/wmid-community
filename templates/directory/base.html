@@ -545,6 +545,26 @@
       .sheet-modal-head, .sheet-modal-body, .sheet-modal-foot { padding-inline: var(--s-4); }
       .sheet-modal-foot { padding-bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
     }
+
+    /* ── Panel pilihan untuk <select> (mouse/trackpad; layar sentuh tetap pemilih bawaan) ── */
+    .pilihan-panel {
+      position: fixed; z-index: 10000; display:flex; flex-direction: column; min-width: 200px; max-height: 320px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card);
+      box-shadow: var(--shadow-float); overflow: hidden; animation: modal-in .12s ease-out;
+    }
+    .pilihan-cari { padding: 6px 6px 0; }
+    .pilihan-cari input { min-height: 38px; padding: 6px 10px; font-size: var(--t-14); }
+    .pilihan-daftar { list-style: none; margin: 0; padding: 4px; overflow-y: auto; outline: none; }
+    .pilihan-opsi {
+      display:flex; align-items:center; gap: 8px; min-height: 38px; padding: 6px 10px; border-radius: var(--r-control);
+      font-size: var(--t-14); color: var(--ink); cursor: pointer; user-select: none;
+    }
+    .pilihan-opsi .ico { width: 16px; height: 16px; color: var(--primary); flex-shrink: 0; visibility: hidden; margin-left: auto; }
+    .pilihan-opsi[aria-selected="true"] { font-weight: 700; }
+    .pilihan-opsi[aria-selected="true"] .ico { visibility: visible; }
+    .pilihan-opsi.is-aktif { background: var(--subtle); }
+    .pilihan-opsi[aria-disabled="true"] { color: var(--muted); cursor: default; }
+    .pilihan-kosong { padding: 10px; font-size: var(--t-14); color: var(--muted); }
   </style>
   {% block head %}{% endblock %}
 </head>
@@ -852,6 +872,131 @@
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape' && dd.classList.contains('is-open')) { set(false); toggle.focus(); }
     });
+  })();
+
+  // Panel pilihan untuk semua <select>: menggantikan daftar bawaan browser yang memanjang.
+  // Select aslinya tetap dipakai (nilai, onchange, formulir), panel ini hanya tampilan pilihannya.
+  // Hanya untuk mouse/trackpad; keyboard dan layar sentuh tetap memakai kontrol bawaan.
+  (function() {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    var panel = null, select = null, aktif = -1;
+
+    function tutup(fokus) {
+      if (!panel) return;
+      panel.remove(); panel = null;
+      if (fokus && select) select.focus();
+      select = null;
+    }
+
+    function pilih(opsi) {
+      var sel = select;
+      tutup(true);
+      if (sel.value !== opsi.dataset.nilai) {
+        sel.value = opsi.dataset.nilai;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function tandai(i) {
+      var semua = panel.querySelectorAll('.pilihan-opsi:not([hidden]):not([aria-disabled="true"])');
+      if (!semua.length) return;
+      aktif = Math.max(0, Math.min(i, semua.length - 1));
+      panel.querySelectorAll('.is-aktif').forEach(function(o) { o.classList.remove('is-aktif'); });
+      semua[aktif].classList.add('is-aktif');
+      semua[aktif].scrollIntoView({ block: 'nearest' });
+    }
+
+    function buka(sel) {
+      tutup(false);
+      select = sel;
+      panel = document.createElement('div');
+      panel.className = 'pilihan-panel';
+      var panjang = sel.options.length > 10;
+      panel.innerHTML = (panjang ? '<div class="pilihan-cari"><input type="search" placeholder="Cari pilihan" aria-label="Cari pilihan"></div>' : '')
+        + '<ul class="pilihan-daftar" role="listbox" tabindex="-1"></ul>';
+      var daftar = panel.querySelector('ul');
+      Array.prototype.forEach.call(sel.options, function(o) {
+        var li = document.createElement('li');
+        li.className = 'pilihan-opsi';
+        li.setAttribute('role', 'option');
+        li.dataset.nilai = o.value;
+        li.setAttribute('aria-selected', String(o.selected));
+        if (o.disabled) li.setAttribute('aria-disabled', 'true');
+        li.textContent = o.textContent;
+        li.insertAdjacentHTML('beforeend', '<svg class="ico" aria-hidden="true"><use href="#i-cek"/></svg>');
+        daftar.appendChild(li);
+      });
+      daftar.insertAdjacentHTML('beforeend', '<li class="pilihan-kosong" hidden>Tidak ada yang cocok.</li>');
+      document.body.appendChild(panel);
+
+      // Letakkan tepat di bawah select, atau di atasnya bila ruang di bawah tidak cukup
+      var r = sel.getBoundingClientRect();
+      panel.style.left = Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8) + 'px';
+      panel.style.width = Math.max(r.width, 200) + 'px';
+      var bawah = window.innerHeight - r.bottom - 8, atas = r.top - 8;
+      var tinggi = Math.min(320, Math.max(bawah, atas));
+      panel.style.maxHeight = tinggi + 'px';
+      if (bawah >= Math.min(panel.offsetHeight, 320) || bawah >= atas) panel.style.top = (r.bottom + 4) + 'px';
+      else panel.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+
+      var terpilih = daftar.querySelector('[aria-selected="true"]');
+      var semua = Array.prototype.slice.call(daftar.querySelectorAll('.pilihan-opsi:not([aria-disabled="true"])'));
+      tandai(Math.max(0, semua.indexOf(terpilih)));
+
+      daftar.addEventListener('mousedown', function(e) { e.preventDefault(); });
+      daftar.addEventListener('click', function(e) {
+        var o = e.target.closest('.pilihan-opsi');
+        if (o && o.getAttribute('aria-disabled') !== 'true') pilih(o);
+      });
+      daftar.addEventListener('mousemove', function(e) {
+        var o = e.target.closest('.pilihan-opsi:not([aria-disabled="true"])');
+        if (!o) return;
+        var sem = Array.prototype.slice.call(panel.querySelectorAll('.pilihan-opsi:not([hidden]):not([aria-disabled="true"])'));
+        if (sem.indexOf(o) !== aktif) tandai(sem.indexOf(o));
+      });
+
+      var cari = panel.querySelector('input');
+      if (cari) {
+        cari.addEventListener('input', function() {
+          var q = cari.value.trim().toLowerCase(), ada = false;
+          daftar.querySelectorAll('.pilihan-opsi').forEach(function(o) {
+            o.hidden = q && o.textContent.toLowerCase().indexOf(q) === -1;
+            ada = ada || !o.hidden;
+          });
+          daftar.querySelector('.pilihan-kosong').hidden = ada;
+          tandai(0);
+        });
+        cari.focus();
+      } else {
+        daftar.focus();
+      }
+      panel.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowDown') { e.preventDefault(); tandai(aktif + 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); tandai(aktif - 1); }
+        else if (e.key === 'Enter') {
+          e.preventDefault();
+          var o = panel.querySelector('.pilihan-opsi.is-aktif');
+          if (o) pilih(o);
+        }
+        else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); tutup(true); }
+      });
+    }
+
+    document.addEventListener('mousedown', function(e) {
+      if (panel && panel.contains(e.target)) return;
+      var sel = e.target.closest && e.target.closest('select');
+      if (!sel || sel.multiple || sel.size > 1 || e.button !== 0) { tutup(false); return; }
+      e.preventDefault();
+      if (sel.disabled) return;
+      if (panel && select === sel) { tutup(true); return; }
+      sel.focus();
+      buka(sel);
+    });
+    window.addEventListener('resize', function() { tutup(false); });
+    document.addEventListener('scroll', function(e) {
+      if (panel && !panel.contains(e.target)) tutup(false);
+    }, true);
   })();
 </script>
 </body>
