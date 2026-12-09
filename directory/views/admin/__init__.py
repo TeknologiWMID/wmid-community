@@ -17,4 +17,4 @@ from .medsos import (
     admin_medsos_unggahan,
 )
 from .ringkasan import admin_dashboard
-from .verifikasi import admin_kegiatan_assign, admin_kegiatan_list, admin_kegiatan_verify, admin_komunitas_verify
+from .verifikasi import admin_kegiatan_list, admin_kegiatan_verify, admin_komunitas_verify

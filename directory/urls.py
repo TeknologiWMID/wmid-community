@@ -47,7 +47,6 @@ urlpatterns = [
     path('admin/medsos/akun/<int:pk>/ubah/', views.admin_medsos_akun, name='admin_medsos_akun_ubah'),
     path('admin/kegiatan/<str:kode>/', views.admin_kegiatan_detail, name='admin_kegiatan_detail'),
     path('admin/kegiatan/<str:kode>/edit/', views.admin_kegiatan_edit, name='admin_kegiatan_edit'),
-    path('admin/kegiatan/<str:kode>/assign/', views.admin_kegiatan_assign, name='admin_kegiatan_assign'),
     path('admin/kegiatan/verifikasi/<int:entry_id>/', views.admin_kegiatan_verify, name='admin_kegiatan_verify'),
     path('admin/komunitas/verifikasi/<int:entry_id>/', views.admin_komunitas_verify, name='admin_komunitas_verify'),
     path('logout/', views.logout, name='logout'),

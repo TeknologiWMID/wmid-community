@@ -10,6 +10,7 @@
   .form-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-4); }
   .add-row { display:grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); align-items: end; margin-top: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--line); }
   .add-row .form-field { margin: 0; position: relative; }
+  .add-row.add-peserta { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) auto; }
   .save-bar { display:flex; justify-content:flex-end; gap: var(--s-2); margin-top: var(--s-2); }
   .rel-list { list-style: none; margin: 0; padding: 0; }
   .rel-list li { display:flex; align-items:center; gap: var(--s-3); padding: 8px 0; border-top: 1px solid var(--line); min-height: 56px; }
@@ -18,7 +19,7 @@
   .rel-list form { margin: 0; }
   @media (max-width: 720px) {
     .form-grid { grid-template-columns: minmax(0, 1fr); }
-    .add-row { grid-template-columns: minmax(0, 1fr); }
+    .add-row, .add-row.add-peserta { grid-template-columns: minmax(0, 1fr); }
     .save-bar .btn { flex: 1; }
   }
 </style>
@@ -99,9 +100,7 @@
     <p class="empty-inline">Belum ada komunitas terkait. Tambahkan dari kotak di bawah.</p>
     {% endif %}
 
-    <script id="komunitas-data" type="application/json">
-      [{% for k in komunitas_tersedia %}{"id":{{ k.id }},"nama":"{{ k.nama_komunitas|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
-    </script>
+    {{ komunitas_data|json_script:"komunitas-data" }}
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="new_komunitas_id" id="new-kom-id">
@@ -141,53 +140,94 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-inline">Belum ada peserta. Tambahkan lewat Impor peserta di halaman detail kegiatan.</p>
+    <p class="empty-inline">Belum ada peserta. Tambahkan dari kotak di bawah, atau lewat Impor peserta di halaman detail kegiatan.</p>
     {% endif %}
+
+    {{ anggota_data|json_script:"anggota-data" }}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="new_member_id" id="new-member-id">
+      <div class="add-row add-peserta">
+        <div class="form-field search-wrap">
+          <label class="form-label" for="member-search">Tambah peserta</label>
+          <input type="text" id="member-search" placeholder="Cari nama, username, atau email" autocomplete="off">
+          <div id="member-dropdown" class="search-dropdown"></div>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="peserta-role">Peran</label>
+          <select id="peserta-role" name="role">
+            {% for val, label in role_choices %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="peserta-catatan">Catatan <span class="meta">(opsional)</span></label>
+          <input type="text" id="peserta-catatan" name="catatan" maxlength="200">
+        </div>
+        <button type="submit" name="_add_peserta" value="1" class="btn btn-secondary" id="btn-add-member" disabled><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>Tambahkan</button>
+      </div>
+    </form>
   </section>
 </div>
 
 <script>
 (function(){
-  const data     = JSON.parse(document.getElementById('komunitas-data').textContent);
-  const input    = document.getElementById('kom-search');
-  const dropdown = document.getElementById('kom-dropdown');
-  const hidden   = document.getElementById('new-kom-id');
-  const btn      = document.getElementById('btn-add-kom');
+  function makeSearch(dataId, inputId, dropdownId, hiddenId, btnId, emptyText) {
+    const data     = JSON.parse(document.getElementById(dataId).textContent);
+    const input    = document.getElementById(inputId);
+    const dropdown = document.getElementById(dropdownId);
+    const hidden   = document.getElementById(hiddenId);
+    const btn      = document.getElementById(btnId);
 
-  function render(items) {
-    dropdown.innerHTML = '';
-    if (!items.length) {
-      dropdown.innerHTML = '<div class="combo-empty">Tidak ada komunitas yang cocok.</div>';
-    }
-    items.slice(0, 40).forEach(k => {
-      const d = document.createElement('div');
-      d.className = 'search-dropdown-item';
-      d.innerHTML = `<div style="font-weight:700">${k.nama}</div>`;
-      d.addEventListener('mousedown', e => {
-        e.preventDefault();
-        input.value  = k.nama;
-        hidden.value = k.id;
-        btn.disabled = false;
-        dropdown.style.display = 'none';
+    function render(items) {
+      dropdown.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'combo-empty';
+        empty.textContent = emptyText;
+        dropdown.appendChild(empty);
+      }
+      items.slice(0, 40).forEach(item => {
+        const d = document.createElement('div');
+        d.className = 'search-dropdown-item';
+        const nama = document.createElement('div');
+        nama.style.fontWeight = '700';
+        nama.textContent = item.nama;
+        d.appendChild(nama);
+        if (item.sub) {
+          const sub = document.createElement('div');
+          sub.className = 'meta';
+          sub.textContent = item.sub;
+          d.appendChild(sub);
+        }
+        d.addEventListener('mousedown', e => {
+          e.preventDefault();
+          input.value  = item.nama;
+          hidden.value = item.id;
+          btn.disabled = false;
+          dropdown.style.display = 'none';
+        });
+        dropdown.appendChild(d);
       });
-      dropdown.appendChild(d);
+      dropdown.style.display = 'block';
+    }
+
+    input.addEventListener('input', () => {
+      hidden.value = '';
+      btn.disabled = true;
+      const q = input.value.trim().toLowerCase();
+      if (!q) { dropdown.style.display = 'none'; return; }
+      render(data.filter(item => item.nama.toLowerCase().includes(q) || (item.sub || '').toLowerCase().includes(q)));
     });
-    dropdown.style.display = 'block';
+    input.addEventListener('focus', () => {
+      if (input.value.trim() && !hidden.value) input.dispatchEvent(new Event('input'));
+    });
+    document.addEventListener('click', e => {
+      if (!input.contains(e.target) && !dropdown.contains(e.target)) dropdown.style.display = 'none';
+    });
   }
 
-  input.addEventListener('input', () => {
-    hidden.value = '';
-    btn.disabled = true;
-    const q = input.value.trim().toLowerCase();
-    if (!q) { dropdown.style.display = 'none'; return; }
-    render(data.filter(k => k.nama.toLowerCase().includes(q) || k.kode.toLowerCase().includes(q)));
-  });
-  input.addEventListener('focus', () => {
-    if (input.value.trim() && !hidden.value) input.dispatchEvent(new Event('input'));
-  });
-  document.addEventListener('click', e => {
-    if (!input.contains(e.target) && !dropdown.contains(e.target)) dropdown.style.display = 'none';
-  });
+  makeSearch('komunitas-data', 'kom-search',    'kom-dropdown',    'new-kom-id',    'btn-add-kom',    'Tidak ada komunitas yang cocok.');
+  makeSearch('anggota-data',   'member-search', 'member-dropdown', 'new-member-id', 'btn-add-member', 'Tidak ada anggota yang cocok, atau sudah jadi peserta.');
 })();
 </script>
 {% endblock %}

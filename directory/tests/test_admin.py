@@ -181,7 +181,11 @@ class AksiAdminTest(AdminTestCase):
         self.assertFalse(KomunitasAnggotaPending.objects.exists())
 
     def test_tambahkan_peserta_ke_kegiatan(self):
-        self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/assign/',
-                         {'member_id': self.anggota.pk, 'role': 'narasumber'})
+        url = f'/admin/kegiatan/{self.kegiatan.kode}/edit/'
+        data = {'_add_peserta': '1', 'new_member_id': self.anggota.pk, 'role': 'narasumber', 'catatan': 'Sesi 1'}
+        self.client.post(url, data)
+        resp = self.client.post(url, {**data, 'role': 'juri'})
         ka = self.kegiatan.peserta.get()
-        self.assertEqual((ka.member, ka.role, ka.status), (self.anggota, 'narasumber', 'terverifikasi'))
+        self.assertEqual((ka.member, ka.role, ka.catatan, ka.status, ka.verified_by),
+                         (self.anggota, 'narasumber', 'Sesi 1', 'terverifikasi', self.admin))
+        self.assertIn('sudah ada di daftar peserta', self.pesan(resp)[-1])

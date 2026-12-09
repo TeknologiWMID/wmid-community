@@ -2,8 +2,8 @@ from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import timezone
 
-from directory.models import Kegiatan, KegiatanAnggota, KomunitasAnggota, KomunitasAnggotaPending, Member
-from ._umum import PERAN_KEGIATAN, angka, khusus_admin, render_admin
+from directory.models import KegiatanAnggota, KomunitasAnggota, KomunitasAnggotaPending
+from ._umum import khusus_admin, render_admin
 
 
 @khusus_admin
@@ -74,37 +74,3 @@ def admin_kegiatan_verify(request, viewer, entry_id):
 
     return redirect('admin_verifikasi')
 
-
-@khusus_admin
-def admin_kegiatan_assign(request, viewer, kode):
-    """Admin menambahkan anggota ke kegiatan langsung sebagai peserta terverifikasi."""
-    if request.method != 'POST':
-        return redirect('admin_verifikasi')
-
-    kegiatan = Kegiatan.objects.filter(kode=kode).first()
-    if not kegiatan:
-        messages.error(request, 'Kegiatan tidak ditemukan.')
-        return redirect('admin_verifikasi')
-
-    target = Member.objects.filter(pk=angka(request.POST.get('member_id'))).first()
-    if not target:
-        messages.error(request, 'Anggota tidak ditemukan.')
-        return redirect('kegiatan_detail', kode=kode)
-
-    role = request.POST.get('role', 'peserta').strip()
-    obj, created = KegiatanAnggota.objects.get_or_create(
-        kegiatan=kegiatan, member=target,
-        defaults={
-            'role':        role if role in PERAN_KEGIATAN else 'peserta',
-            'catatan':     request.POST.get('catatan', '').strip()[:200],
-            'status':      KegiatanAnggota.STATUS_TERVERIFIKASI,
-            'added_by':    viewer,
-            'verified_by': viewer,
-            'verified_at': timezone.now(),
-        },
-    )
-    if created:
-        messages.success(request, f'{target.display_label} ditambahkan sebagai {obj.get_role_display().lower()}.')
-    else:
-        messages.info(request, f'{target.display_label} sudah ada di daftar peserta.')
-    return redirect('kegiatan_detail', kode=kode)

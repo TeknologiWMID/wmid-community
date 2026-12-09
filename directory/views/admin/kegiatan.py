@@ -173,6 +173,29 @@ def admin_kegiatan_edit(request, viewer, kode):
                 kegiatan.kunci_field('komunitas')
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
 
+        if '_add_peserta' in request.POST:
+            target = Member.objects.filter(pk=angka(request.POST.get('new_member_id'))).first()
+            if not target:
+                messages.error(request, 'Pilih anggota dari daftar pencarian.')
+                return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
+            role = request.POST.get('role', 'peserta').strip()
+            obj, created = KegiatanAnggota.objects.get_or_create(
+                kegiatan=kegiatan, member=target,
+                defaults={
+                    'role':        role if role in PERAN_KEGIATAN else 'peserta',
+                    'catatan':     request.POST.get('catatan', '').strip()[:200],
+                    'status':      KegiatanAnggota.STATUS_TERVERIFIKASI,
+                    'added_by':    viewer,
+                    'verified_by': viewer,
+                    'verified_at': timezone.now(),
+                },
+            )
+            if created:
+                messages.success(request, f'{target.display_label} ditambahkan sebagai {obj.get_role_display().lower()}.')
+            else:
+                messages.info(request, f'{target.display_label} sudah ada di daftar peserta.')
+            return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
+
         # Simpan utama
         lama = {f: getattr(kegiatan, f) for f in
                 ('judul', 'deskripsi', 'lokasi', 'jenis_kegiatan', 'tanggal_mulai', 'tanggal_selesai')}
@@ -203,11 +226,19 @@ def admin_kegiatan_edit(request, viewer, kode):
         return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
 
     komunitas_terpilih = kegiatan.komunitas.all()
+    komunitas_tersedia = (Komunitas.objects.exclude(pk__in=komunitas_terpilih.values('id'))
+                          .order_by('nama_komunitas').values('id', 'nama_komunitas', 'kode'))
+    # Yang pernah ditolak juga dikecualikan: satu anggota hanya punya satu catatan per kegiatan
+    anggota_tersedia = (Member.objects.exclude(pk__in=kegiatan.peserta.values('member_id'))
+                        .order_by('display_name', 'wikimedia_username', 'email'))
     return render_admin(request, viewer, 'admin_kegiatan_edit.html', 'kegiatan', {
         'kegiatan':           kegiatan,
         'komunitas_terpilih': komunitas_terpilih,
-        'komunitas_tersedia': (Komunitas.objects.exclude(pk__in=komunitas_terpilih.values('id'))
-                               .order_by('nama_komunitas').values('id', 'nama_komunitas', 'kode')),
+        'komunitas_data':     [{'id': k['id'], 'nama': k['nama_komunitas'], 'sub': k['kode'] or ''}
+                               for k in komunitas_tersedia],
+        'anggota_data':       [{'id': m.pk, 'nama': m.display_label, 'sub': m.wikimedia_username or m.email}
+                               for m in anggota_tersedia],
+        'role_choices':       KegiatanAnggota.ROLE_CHOICES,
         'peserta_qs':         _peserta(kegiatan),
     })
 

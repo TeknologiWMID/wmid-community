@@ -6,7 +6,6 @@ from .admin import (
     admin_anggota_detail,
     admin_anggota_edit,
     admin_dashboard,
-    admin_kegiatan_assign,
     admin_kegiatan_data,
     admin_kegiatan_export,
     admin_kegiatan_import,
