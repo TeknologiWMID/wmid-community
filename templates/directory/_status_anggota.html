@@ -1,0 +1,2 @@
+{# Ketersediaan yang diisi anggota sendiri, label singkat untuk halaman publik; akun impor belum pernah mengisinya #}
+{% if m.auth_method != 'import' %}<span class="avail is-{{ m.availability }}" style="margin-top:2px">{{ m.get_availability_display }}</span>{% endif %}

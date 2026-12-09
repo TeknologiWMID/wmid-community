@@ -9,6 +9,8 @@
   .id-line { display:flex; flex-wrap: wrap; gap: 6px 16px; align-items:center; margin-top: 6px; }
   .id-line .meta { display:inline-flex; align-items:center; gap: 6px; }
   .id-line .meta .ico { width: 16px; height: 16px; }
+  .id-line a.meta { color: var(--primary); }
+  .id-line a.meta:hover { text-decoration: underline; }
   .id-actions { display:flex; gap: var(--s-2); flex-wrap: wrap; justify-content: flex-end; }
 
   .nudge { display:flex; gap: var(--s-4); align-items:center; flex-wrap: wrap; padding: var(--s-4) var(--s-5); border-radius: var(--r-card); background: var(--primary-soft); margin-top: var(--s-4); }
@@ -25,7 +27,9 @@
   .cols { display:grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; margin-top: var(--s-6); }
   .cols .card + .card { margin-top: 0; }
 
-  .rw-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; }
+  /* Riwayat panjang di-scroll di dalam kartu, sekitar 6 kegiatan terlihat */
+  .rw-list { list-style: none; margin: var(--s-2) 0 0; padding: 0 var(--s-2) 0 0; max-height: 520px; overflow-y: auto; overscroll-behavior: contain; }
+  .rw-list:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .rw { display:grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--s-4); padding-block: var(--s-4); border-top: 1px solid var(--line); align-items: start; }
   .rw-date { font-size: var(--t-13); color: var(--muted); font-weight: 600; line-height: 1.3; }
   .rw-date b { display:block; font-size: var(--t-16); color: var(--ink); }
@@ -37,19 +41,23 @@
   .side-sect + .side-sect { border-top: 1px solid var(--line); margin-top: var(--s-5); padding-top: var(--s-5); }
   .kv { display:grid; gap: 2px; margin-top: var(--s-3); }
   .kv dt { font-size: var(--t-13); color: var(--muted); font-weight: 600; }
-  .kv dd { margin: 0 0 var(--s-3); overflow-wrap: anywhere; }
+  .kv dd { margin: 0 0 var(--s-4); overflow-wrap: anywhere; }
+  .kv dd:last-child { margin-bottom: 0; }
+  .kv .kv-bio { color: var(--ink-2); line-height: 1.6; }
   .kom-list { list-style: none; padding: 0; margin: var(--s-3) 0 0; display:grid; gap: 2px; }
   .kom-list a { display:flex; align-items:center; gap: var(--s-3); min-height: var(--tap); padding: 4px 8px; margin-inline: -8px; border-radius: var(--r-control); color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--t-14); }
   .kom-list a:hover { background: var(--subtle); color: var(--ink); }
   .kom-list .logo-box { width: 32px; height: 32px; font-size: var(--t-12); }
 
-  .proj { width: 100%; margin-top: var(--s-4); }
+  .kt-stat { margin-top: var(--s-4); padding-block: var(--s-4); border-block: 1px solid var(--line); }
+  .proj { width: 100%; margin-top: var(--s-2); }
   .proj td { padding: 8px 0; }
   .proj td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .recent summary { cursor: pointer; font-weight: 700; color: var(--primary); min-height: var(--tap); display:flex; align-items:center; }
 
   @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) {
+    .rw-list { max-height: 440px; }
     .id-card { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-4); }
     .id-name { font-size: var(--t-22); }
     .id-actions { grid-column: 1 / -1; justify-content: stretch; }
@@ -79,7 +87,7 @@
         <div class="id-line">
           <span class="avail is-{{ member.availability|default:'aktif' }}">{{ member.availability|default:'aktif'|avail_label }}</span>
           {% if member.wikimedia_username and member.wiki_verified %}
-          <span class="meta"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>{{ member.wikimedia_username }}</span>
+          <a href="https://meta.wikimedia.org/wiki/User:{{ member.wikimedia_username|urlencode }}" class="meta" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>{{ member.wikimedia_username }}</a>
           {% endif %}
           {% if member.location %}
           <span class="meta"><svg class="ico" aria-hidden="true"><use href="#i-lokasi"/></svg>{{ member.location }}</span>
@@ -99,7 +107,7 @@
 
   {% if incomplete %}
   <div class="nudge" role="note">
-    <p><strong>Profilmu belum lengkap.</strong> Pengurus mencari pelatih, juri, dan narasumber dari profil. Lengkapi yang di bawah ini supaya kamu lebih mudah ditemukan.</p>
+    <p><strong>Profilmu belum lengkap.</strong> Staf dan pengurus WMID memakai profil untuk menghubungimu dan mencari pelatih, juri, atau narasumber kegiatan. Lengkapi yang di bawah ini supaya kamu lebih mudah ditemukan.</p>
     <div class="nudge-links">
       {% for item in incomplete %}
       <a href="{{ item.url }}"><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>{{ item.text }}</a>
@@ -131,13 +139,15 @@
         <div class="card-head" style="margin-bottom:0">
           <div>
             <h2 id="h-riwayat">Riwayat kegiatan</h2>
-            <p class="meta">Kegiatan yang sudah diverifikasi pengurus tampil dengan cap hijau.</p>
+            {% if riwayat_kegiatan %}<p class="meta">Kegiatan yang sudah diverifikasi pengurus tampil dengan cap hijau.</p>{% endif %}
           </div>
+          {% if riwayat_kegiatan %}
           <a href="{% url 'riwayat_catat' %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>Catat kegiatan</a>
+          {% endif %}
         </div>
 
         {% if riwayat_kegiatan %}
-        <ol class="rw-list">
+        <ol class="rw-list" tabindex="0" aria-label="Daftar riwayat kegiatan">
           {% for entry in riwayat_kegiatan %}
           <li class="rw">
             <div class="rw-date"><b>{{ entry.kegiatan.tanggal_mulai|date:"M" }}</b> {{ entry.kegiatan.tanggal_mulai|date:"Y" }}</div>
@@ -170,7 +180,7 @@
           <span class="cap cap-lg" style="color:var(--muted)" aria-hidden="true"><svg class="ico"><use href="#i-kegiatan"/></svg></span>
           <strong>Belum ada kegiatan yang tercatat.</strong>
           <p>Pernah jadi peserta, panitia, atau pelatih di kegiatan WMID? Catat di sini supaya pengurus bisa melihatnya.</p>
-          <a href="{% url 'riwayat_catat' %}" class="btn btn-secondary">Catat kegiatan pertamamu</a>
+          <a href="{% url 'riwayat_catat' %}" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>Catat kegiatan pertamamu</a>
         </div>
         {% endif %}
       </section>
@@ -182,13 +192,13 @@
         <a href="{% url 'oauth_login' %}" class="btn btn-primary" style="margin-top:var(--s-4)"><svg class="ico" aria-hidden="true"><use href="#i-wiki"/></svg>Hubungkan akun Wikimedia</a>
         {% else %}
         <p class="meta">Diambil dari akun Wikimedia {{ member.wikimedia_username }}{% if member.last_synced_at %}. Terakhir disinkronkan {{ member.last_synced_at|date:"d M Y" }}{% endif %}.</p>
-        <div class="stat-grid" style="margin-top:var(--s-4)">
+        <div class="stat-grid kt-stat">
           <div class="stat-card"><div class="stat-number">{{ member.total_edits_fetched }}</div><div class="stat-label">Suntingan tersimpan</div></div>
           <div class="stat-card"><div class="stat-number">{{ unique_pages }}</div><div class="stat-label">Halaman berbeda</div></div>
           <div class="stat-card"><div class="stat-number">{{ projects|length }}</div><div class="stat-label">Proyek wiki</div></div>
           <div class="stat-card">
-            {% if net_bytes >= 0 %}<div class="stat-number c-success">+{{ net_bytes|floatformat:0 }}</div>
-            {% else %}<div class="stat-number c-danger">{{ net_bytes|floatformat:0 }}</div>{% endif %}
+            {% if net_bytes >= 0 %}<div class="stat-number c-success">+{{ net_bytes|floatformat:"0g" }}</div>
+            {% else %}<div class="stat-number c-danger">{{ net_bytes|floatformat:"0g" }}</div>{% endif %}
             <div class="stat-label" title="Byte yang ditambahkan dikurangi byte yang dihapus">Selisih byte</div>
           </div>
         </div>
@@ -239,7 +249,7 @@
         <h2>Tentang</h2>
         {% if member.bio or skills_list or member.phone or member.email or member.joined_wmid_at %}
         <dl class="kv">
-          {% if member.bio %}<dt>Bio singkat</dt><dd>{{ member.bio }}</dd>{% endif %}
+          {% if member.bio %}<dt class="sr-only">Bio singkat</dt><dd class="kv-bio">{{ member.bio }}</dd>{% endif %}
           {% if skills_list %}
           <dt>Keahlian</dt>
           <dd><div class="chips" style="margin-top:4px">{% for skill in skills_list %}<span class="chip"><span>{{ skill }}</span></span>{% endfor %}</div></dd>

@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.test import TestCase
 from django.utils import timezone
 
-from directory.models import Kegiatan, Komunitas
+from directory.models import Kegiatan, Komunitas, KomunitasAnggota, Member
 
 from .utils import buat_admin, buat_anggota, buat_kegiatan, masuk, waktu
 
@@ -132,3 +132,16 @@ class DaftarKegiatanTest(TestCase):
     def test_memilih_tahun_lain(self):
         resp = self.client.get('/kegiatan/', {'tahun': 2025})
         self.assertEqual([k.judul for _, _, daftar in resp.context['per_bulan'] for k in daftar], ['Tahun lalu'])
+
+
+class DetailKomunitasTest(TestCase):
+    def test_anggota_tampil_dengan_ketersediaan_kecuali_akun_impor(self):
+        kom = Komunitas.objects.create(slug='wiki-ambon', nama_komunitas='Wiki Ambon')
+        sibuk = buat_anggota('Sari', availability='sibuk')
+        impor = buat_anggota('Budi', auth_method=Member.AUTH_IMPORT)
+        for m in (sibuk, impor):
+            KomunitasAnggota.objects.create(member=m, komunitas=kom)
+        masuk(self.client, sibuk)
+        resp = self.client.get('/komunitas/wiki-ambon/')
+        self.assertContains(resp, '>Sibuk</span>', count=1)
+        self.assertContains(resp, 'class="avail ', count=1)

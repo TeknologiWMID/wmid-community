@@ -62,7 +62,10 @@
         <li>
           <div class="member-row">
             <span class="mini-av" aria-hidden="true">{{ komunitas.narahubung.display_label|initials }}</span>
-            <div style="min-width:0;flex:1"><div style="font-weight:700">{{ komunitas.narahubung.display_label }}</div></div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700">{{ komunitas.narahubung.display_label }}</div>
+              {% include "directory/_status_anggota.html" with m=komunitas.narahubung %}
+            </div>
             <span class="chip chip-sm chip-soft">Narahubung</span>
           </div>
         </li>
@@ -72,7 +75,10 @@
         <li>
           <div class="member-row">
             <span class="mini-av" aria-hidden="true">{{ ka.member.display_label|initials }}</span>
-            <div style="min-width:0;flex:1"><div style="font-weight:600">{{ ka.member.display_label }}</div></div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:600">{{ ka.member.display_label }}</div>
+              {% include "directory/_status_anggota.html" with m=ka.member %}
+            </div>
           </div>
         </li>
         {% endif %}
