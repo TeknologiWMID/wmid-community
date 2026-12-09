@@ -12,7 +12,7 @@ from django.utils.dateparse import parse_datetime
 
 from directory import log_aktivitas as log
 from directory.meta_events import sync_peserta_meta
-from directory.models import Kegiatan, KegiatanAnggota, Komunitas, Member
+from directory.models import Kegiatan, KegiatanAnggota, Komunitas, Member, SkippedExternalSlug
 from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin, saringan_aktif
 
 logger = logging.getLogger(__name__)
@@ -267,7 +267,28 @@ def admin_kegiatan_edit(request, viewer, kode):
                                for m in anggota_tersedia],
         'role_choices':       KegiatanAnggota.ROLE_CHOICES,
         'peserta_qs':         _peserta(kegiatan),
+        'jumlah_riwayat':     kegiatan.peserta.count(),
+        'jumlah_terverifikasi': kegiatan.peserta.filter(status=KegiatanAnggota.STATUS_TERVERIFIKASI).count(),
     })
+
+
+@khusus_admin
+def admin_kegiatan_hapus(request, viewer, kode):
+    """Hapus kegiatan yang salah dibuat, beserta riwayat pesertanya."""
+    kegiatan = get_object_or_404(Kegiatan, kode=kode)
+    if request.method != 'POST':
+        return redirect('admin_kegiatan_edit', kode=kode)
+
+    jumlah = kegiatan.peserta.count()
+    # Kegiatan dari situs WMID tidak ditarik lagi oleh sinkron berikutnya
+    if kegiatan.external_slug:
+        SkippedExternalSlug.objects.get_or_create(slug=kegiatan.external_slug)
+    kegiatan.delete()
+
+    log.catat(log.PENGURUS, f'Menghapus kegiatan {kegiatan.kode} “{kegiatan.judul}” beserta {jumlah} riwayat peserta',
+              viewer)
+    messages.success(request, f'Kegiatan {kegiatan.kode} dihapus.')
+    return redirect('admin_kegiatan_data')
 
 
 @khusus_admin

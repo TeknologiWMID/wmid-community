@@ -28,6 +28,13 @@ class LogAksiTest(AdminTestCase):
         self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/edit/', {'judul': 'Kopdar Baru', 'lokasi': 'Ambon', 'jenis_kegiatan': 'Kopdar'})
         self.assertEqual(self.log_terakhir().pesan, f'Mengubah kegiatan {self.kegiatan.kode}: judul, lokasi')
 
+    def test_hapus_kegiatan_tercatat_tanpa_tautan(self):
+        kode = self.kegiatan.kode
+        self.client.post(f'/admin/kegiatan/{kode}/hapus/')
+        log = self.log_terakhir()
+        self.assertEqual(log.pesan, f'Menghapus kegiatan {kode} “Kopdar Ambon” beserta 0 riwayat peserta')
+        self.assertEqual(log.tautan, '')
+
     def test_perubahan_peran_anggota_tercatat(self):
         self.client.post(f'/admin/anggota/{self.anggota.pk}/edit/', {'role': 'admin', 'availability': 'aktif',
                                                                      'komunitas': [self.komunitas.pk]})

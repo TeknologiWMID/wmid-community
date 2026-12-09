@@ -10,6 +10,7 @@ from directory.models import (
     KomunitasAnggota,
     KomunitasAnggotaPending,
     Member,
+    SkippedExternalSlug,
 )
 
 from .utils import buat_admin, buat_anggota, buat_kegiatan, masuk, waktu
@@ -210,3 +211,24 @@ class AksiAdminTest(AdminTestCase):
         self.assertEqual((ka.member, ka.role, ka.catatan, ka.status, ka.verified_by),
                          (self.anggota, 'narasumber', 'Sesi 1', 'terverifikasi', self.admin))
         self.assertIn('sudah ada di daftar peserta', self.pesan(resp)[-1])
+
+    def test_hapus_kegiatan_beserta_riwayat_dan_tidak_ditarik_ulang(self):
+        self.kegiatan.external_slug = 'kopdar-ambon'
+        self.kegiatan.save(update_fields=['external_slug'])
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota, status='terverifikasi')
+        url = f'/admin/kegiatan/{self.kegiatan.kode}/hapus/'
+
+        self.assertRedirects(self.client.get(url), f'/admin/kegiatan/{self.kegiatan.kode}/edit/',
+                             fetch_redirect_response=False)
+        self.assertTrue(Kegiatan.objects.filter(pk=self.kegiatan.pk).exists())
+
+        resp = self.client.post(url)
+        self.assertRedirects(resp, '/admin/kegiatan/', fetch_redirect_response=False)
+        self.assertFalse(Kegiatan.objects.filter(pk=self.kegiatan.pk).exists())
+        self.assertFalse(KegiatanAnggota.objects.filter(member=self.anggota).exists())
+        self.assertTrue(SkippedExternalSlug.objects.filter(slug='kopdar-ambon').exists())
+
+    def test_anggota_biasa_tidak_bisa_menghapus_kegiatan(self):
+        masuk(self.client, self.anggota)
+        self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/hapus/')
+        self.assertTrue(Kegiatan.objects.filter(pk=self.kegiatan.pk).exists())

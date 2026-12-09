@@ -17,6 +17,8 @@
   .rel-list li:first-child { border-top: 0; }
   .rel-list .rel-main { flex: 1; min-width: 0; }
   .rel-list form { margin: 0; }
+  .zona-hapus { border: 1px solid var(--danger-soft); }
+  .zona-hapus p { color: var(--ink-2); font-size: var(--t-14); max-width: 70ch; margin-bottom: var(--s-4); }
   @media (max-width: 720px) {
     .form-grid { grid-template-columns: minmax(0, 1fr); }
     .add-row, .add-row.add-peserta { grid-template-columns: minmax(0, 1fr); }
@@ -165,6 +167,18 @@
         </div>
         <button type="submit" name="_add_peserta" value="1" class="btn btn-secondary" id="btn-add-member" disabled><svg class="ico" aria-hidden="true"><use href="#i-tambah"/></svg>Tambahkan</button>
       </div>
+    </form>
+  </section>
+
+  <section class="card zona-hapus" aria-labelledby="h-hapus">
+    <h2 id="h-hapus" class="detail-section-title">Hapus kegiatan</h2>
+    <p>Untuk kegiatan yang salah dibuat. {% if jumlah_riwayat %}{{ jumlah_riwayat }} riwayat peserta{% if jumlah_terverifikasi %} ({{ jumlah_terverifikasi }} terverifikasi){% endif %} ikut terhapus dari profil anggota.{% else %}Kegiatan ini belum punya peserta.{% endif %}{% if kegiatan.external_slug %} Kegiatan ini dari situs WMID dan tidak akan ditarik lagi saat sinkron.{% endif %} Tindakan ini tidak bisa dibatalkan.</p>
+    <form method="post" action="{% url 'admin_kegiatan_hapus' kegiatan.kode %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger-quiet"
+              onclick="confirmHapus(event, '{{ kegiatan.kode }} “{{ kegiatan.judul|escapejs }}” akan dihapus{% if jumlah_riwayat %} bersama {{ jumlah_riwayat }} riwayat peserta{% endif %}. Tindakan ini tidak bisa dibatalkan.', 'Hapus kegiatan ini?', 'Hapus kegiatan')">
+        <svg class="ico" aria-hidden="true"><use href="#i-hapus"/></svg>Hapus kegiatan
+      </button>
     </form>
   </section>
 </div>
