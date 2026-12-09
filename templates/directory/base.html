@@ -115,7 +115,6 @@
     }
     .nav-dropdown a:hover { background: var(--subtle); color: var(--ink); }
     .nav-dropdown .ico { color: var(--muted); }
-    .nav-dd-sep { height: 1px; background: var(--line); margin: 6px 0; }
     .nav-dropdown a.nav-dd-out, .nav-dropdown a.nav-dd-out .ico { color: var(--danger); }
     .nav-dropdown a.nav-dd-out:hover { background: var(--danger-soft); }
 
@@ -621,9 +620,6 @@
             <div class="nav-dd-handle">{{ member.email }}</div>
           {% endif %}
         </div>
-        <a href="{% url 'profile' %}" role="menuitem"><svg class="ico" aria-hidden="true"><use href="#i-profil"/></svg>Profil saya</a>
-        <a href="{% url 'profile_edit' %}" role="menuitem"><svg class="ico" aria-hidden="true"><use href="#i-ubah"/></svg>Ubah profil</a>
-        <div class="nav-dd-sep"></div>
         <a href="{% url 'logout' %}" class="nav-dd-out" role="menuitem"><svg class="ico" aria-hidden="true"><use href="#i-keluar"/></svg>Keluar dari akun</a>
       </div>
     </div>
