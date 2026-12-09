@@ -19,7 +19,7 @@
   <div class="page-header">
     <div>
       <h1 class="page-title">Kegiatan</h1>
-      <p class="page-sub">{% if q or jenis %}{{ page_obj.paginator.count }} kegiatan cocok dengan saringan{% else %}{{ page_obj.paginator.count }} kegiatan{% endif %}</p>
+      <p class="page-sub">{% if q or jenis or kom %}{{ page_obj.paginator.count }} kegiatan cocok dengan saringan{% else %}{{ page_obj.paginator.count }} kegiatan{% endif %}</p>
     </div>
     <div class="page-header-actions">
       <button type="button" id="btn-ekspor" class="btn btn-secondary" aria-label="Ekspor data"><svg class="ico" aria-hidden="true"><use href="#i-unduh"/></svg><span class="btn-label-m">Ekspor data</span></button>
@@ -59,6 +59,15 @@
           </select>
         </div>
         <div class="form-field filter-field">
+          <label class="form-label" for="f-kom">Komunitas</label>
+          <select id="f-kom" name="komunitas" onchange="adminFilterChange(this)">
+            <option value="">Semua komunitas</option>
+            {% for k in komunitas_all %}
+            <option value="{{ k.slug }}" {% if kom == k.slug %}selected{% endif %}>{{ k.nama_komunitas }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field filter-field">
           <label class="form-label" for="f-sort">Urutkan</label>
           <select id="f-sort" name="sort" onchange="adminFilterChange(this)">
             <option value="terbaru"  {% if sort == 'terbaru' %}selected{% endif %}>Terbaru</option>
@@ -69,15 +78,13 @@
           </select>
         </div>
         <div class="filter-apply-row">
-          <a href="{% url 'admin_kegiatan_data' %}" class="btn btn-secondary">Hapus saringan</a>
+          <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus semua</a>
           <button type="submit" class="btn btn-primary">Tampilkan hasil</button>
         </div>
       </div>
-      {% if q or jenis or sort != 'terbaru' %}
-      <a href="{% url 'admin_kegiatan_data' %}" class="btn btn-quiet filter-reset-desktop">Hapus saringan</a>
-      {% endif %}
     </form>
     <div class="scrim" id="filter-scrim" hidden></div>
+    {% include "directory/_saringan_aktif.html" %}
 
     <div class="tbl-wrap tbl-desktop">
       <table class="tbl-kg tbl-hover">
@@ -119,7 +126,7 @@
             <div class="empty-state">
               <strong>Tidak ada kegiatan yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua kegiatan.</p>
-              <a href="{% url 'admin_kegiatan_data' %}" class="btn btn-secondary">Hapus saringan</a>
+              <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus saringan</a>
             </div>
           </td></tr>
           {% endfor %}

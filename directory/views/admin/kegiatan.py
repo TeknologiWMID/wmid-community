@@ -10,9 +10,10 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from directory import log_aktivitas as log
 from directory.meta_events import sync_peserta_meta
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, Member
-from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin
+from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin, saringan_aktif
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,10 @@ def _waktu_formulir(raw):
     if dt and timezone.is_naive(dt):
         dt = timezone.make_aware(dt)
     return dt
+
+
+_LABEL_FIELD = {'judul': 'judul', 'deskripsi': 'deskripsi', 'lokasi': 'lokasi', 'jenis_kegiatan': 'jenis',
+                'tanggal_mulai': 'waktu mulai', 'tanggal_selesai': 'waktu selesai'}
 
 
 def _peserta_menunggu():
@@ -40,6 +45,7 @@ def _peserta(kegiatan):
 def admin_kegiatan_data(request, viewer):
     q     = request.GET.get('q', '').strip()
     jenis = request.GET.get('jenis', '')
+    kom   = request.GET.get('komunitas', '')
     sort  = request.GET.get('sort', 'terbaru')
 
     # Kegiatan catatan anggota baru tampil setelah ada peserta yang diverifikasi
@@ -55,14 +61,23 @@ def admin_kegiatan_data(request, viewer):
         qs = qs.filter(Q(judul__icontains=q) | Q(kode__icontains=q) | Q(lokasi__icontains=q))
     if jenis:
         qs = qs.filter(jenis_kegiatan=jenis)
+    if kom:
+        qs = qs.filter(komunitas__slug=kom).distinct()
 
     order_map = {'terlama': 'tanggal_mulai', 'nama': 'judul', 'peserta': '-peserta_count',
                  'menunggu': '-peserta_menunggu'}
     qs = qs.order_by(order_map.get(sort, '-tanggal_mulai'))
 
+    komunitas_all = Komunitas.objects.order_by('nama_komunitas').only('slug', 'nama_komunitas')
     return render_admin(request, viewer, 'admin_kegiatan_data.html', 'kegiatan', {
         **paginate(qs, request),
-        'q': q, 'jenis': jenis, 'sort': sort,
+        **saringan_aktif(request, {
+            'q':         f'“{q}”',
+            'jenis':     jenis,
+            'komunitas': next((k.nama_komunitas for k in komunitas_all if k.slug == kom), kom),
+        }),
+        'komunitas_all': komunitas_all,
+        'q': q, 'jenis': jenis, 'kom': kom, 'sort': sort,
     })
 
 
@@ -138,6 +153,7 @@ def admin_kegiatan_tambah(request, viewer):
             )
             if kom_ids:
                 kegiatan.komunitas.set(Komunitas.objects.filter(pk__in=kom_ids))
+            log.catat(log.PENGURUS, f'Menambahkan kegiatan {kegiatan.kode} "{kegiatan.judul}"', viewer, kegiatan)
             messages.success(request, f'Kegiatan {kegiatan.kode} ditambahkan. Sekarang kamu bisa menambahkan peserta.')
             return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
 
@@ -155,7 +171,12 @@ def admin_kegiatan_edit(request, viewer, kode):
 
     if request.method == 'POST':
         if request.POST.get('hapus_peserta', '').strip():
-            KegiatanAnggota.objects.filter(pk=angka(request.POST['hapus_peserta']), kegiatan=kegiatan).delete()
+            ka = (KegiatanAnggota.objects.filter(pk=angka(request.POST['hapus_peserta']), kegiatan=kegiatan)
+                  .select_related('member').first())
+            if ka:
+                ka.delete()
+                log.catat(log.PENGURUS, f'Menghapus {ka.member.display_label} dari peserta {kegiatan.kode}',
+                          viewer, kegiatan)
             messages.success(request, 'Peserta dihapus dari kegiatan.')
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
 
@@ -164,6 +185,7 @@ def admin_kegiatan_edit(request, viewer, kode):
             if kom:
                 kegiatan.komunitas.remove(kom)
                 kegiatan.kunci_field('komunitas')
+                log.catat(log.PENGURUS, f'Melepas {kom.nama_komunitas} dari kegiatan {kegiatan.kode}', viewer, kegiatan)
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
 
         if '_add_komunitas' in request.POST:
@@ -171,6 +193,7 @@ def admin_kegiatan_edit(request, viewer, kode):
             if kom:
                 kegiatan.komunitas.add(kom)
                 kegiatan.kunci_field('komunitas')
+                log.catat(log.PENGURUS, f'Mengaitkan {kom.nama_komunitas} ke kegiatan {kegiatan.kode}', viewer, kegiatan)
             return redirect('admin_kegiatan_edit', kode=kegiatan.kode)
 
         if '_add_peserta' in request.POST:
@@ -191,6 +214,8 @@ def admin_kegiatan_edit(request, viewer, kode):
                 },
             )
             if created:
+                log.catat(log.PENGURUS, f'Menambahkan {target.display_label} sebagai '
+                                        f'{obj.get_role_display().lower()} di {kegiatan.kode}', viewer, kegiatan)
                 messages.success(request, f'{target.display_label} ditambahkan sebagai {obj.get_role_display().lower()}.')
             else:
                 messages.info(request, f'{target.display_label} sudah ada di daftar peserta.')
@@ -222,6 +247,8 @@ def admin_kegiatan_edit(request, viewer, kode):
             return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
         kegiatan.field_dikunci = kegiatan.field_dikunci + [f for f in diubah if f not in kegiatan.field_dikunci]
         kegiatan.save(update_fields=diubah + ['field_dikunci', 'updated_at'])
+        log.catat(log.PENGURUS, f'Mengubah kegiatan {kegiatan.kode}: {", ".join(_LABEL_FIELD[f] for f in diubah)}',
+                  viewer, kegiatan)
         messages.success(request, 'Perubahan kegiatan tersimpan.')
         return redirect('admin_kegiatan_detail', kode=kegiatan.kode)
 
@@ -254,9 +281,11 @@ def admin_kegiatan_sync_meta(request, viewer, kode):
         hasil = sync_peserta_meta(kegiatan, viewer)
     except (requests.RequestException, ValueError, KeyError) as e:
         logger.warning('Ambil peserta Event Meta %s gagal: %s', kegiatan.meta_event_id, e)
+        log.catat(log.SINKRON, f'Sinkron peserta Event Meta {kegiatan.kode} gagal', viewer, kegiatan)
         messages.error(request, 'Data peserta dari Meta-Wiki tidak bisa diambil saat ini. Coba lagi nanti.')
         return redirect('admin_kegiatan_detail', kode=kode)
 
+    log.catat(log.SINKRON, f'Sinkron peserta Event Meta {kegiatan.kode}: {log.ringkas_hasil(hasil)}', viewer, kegiatan)
     pesan = (f"{hasil['total_meta']} pendaftar publik di Event Meta: {hasil['baru']} peserta baru, "
              f"{hasil['diverifikasi']} diverifikasi, {hasil['belum_terhubung']} belum terhubung ke akun di sini")
     if hasil['dihapus']:
@@ -309,6 +338,8 @@ def admin_kegiatan_import(request, viewer, kode):
         else:
             skipped_dup += 1
 
+    log.catat(log.PENGURUS, f'Mengimpor peserta {kegiatan.kode}: {imported} baru, {skipped_dup} sudah ada, '
+                            f'{skipped_no_data} tanpa email', viewer, kegiatan)
     return JsonResponse({
         'ok': True,
         'imported': imported,

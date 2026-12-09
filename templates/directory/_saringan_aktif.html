@@ -1,0 +1,8 @@
+{% if saringan %}
+<div class="active-filters" aria-label="Saringan aktif">
+  {% for s in saringan %}
+  <a href="{{ s.url }}" class="chip chip-soft chip-lepas" aria-label="Lepas saringan {{ s.label }}"><span>{{ s.label }}</span><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></a>
+  {% endfor %}
+  <a href="{{ url_hapus_semua }}" class="btn btn-quiet btn-sm">Hapus semua</a>
+</div>
+{% endif %}

@@ -9,6 +9,7 @@ from .kegiatan import (
     admin_kegiatan_tambah,
 )
 from .komunitas import admin_komunitas, admin_komunitas_detail, admin_komunitas_edit, admin_komunitas_export
+from .log import admin_log
 from .medsos import (
     admin_medsos,
     admin_medsos_akun,

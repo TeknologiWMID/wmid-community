@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connections
 from django.utils import timezone
 
+from directory import log_aktivitas as log
 from directory import sinkron
 
 # Urutan penting: kegiatan merujuk slug komunitas, peserta Meta merujuk kegiatan
@@ -51,13 +52,19 @@ class Command(BaseCommand):
         return berikut if berikut > sekarang else berikut + timedelta(days=1)
 
     def _jalankan(self, langkah):
+        ringkasan = []
         for nama in langkah:
             try:
                 hasil = LANGKAH[nama]()
             except Exception as e:
                 # Satu langkah gagal tidak boleh menghentikan langkah lain
                 self.stderr.write(f'[{timezone.localtime():%Y-%m-%d %H:%M}] {nama}: gagal ({e})')
+                ringkasan.append(f'{nama} GAGAL')
             else:
-                ringkas = ', '.join(f'{k} {v}' for k, v in hasil.items())
+                ringkas = log.ringkas_hasil(hasil)
                 self.stdout.write(f'[{timezone.localtime():%Y-%m-%d %H:%M}] {nama}: {ringkas}')
+                ringkasan.append(f'{nama} ({ringkas})')
             self.stdout.flush()
+        log.catat(log.SINKRON, f'Sinkron otomatis: {"; ".join(ringkasan)}')
+        # Sinkron berjalan harian, jadi pembersihan log lama ikut di sini
+        log.bersihkan_log_lama()

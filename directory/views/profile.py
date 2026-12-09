@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
+from directory import log_aktivitas as log
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggotaPending, Member
 from directory.wikimedia import sync_contributions
 from .utils import get_session_member, store_sync_result
@@ -159,6 +160,7 @@ def profile_edit(request):
                 update_fields.append('email')
 
         member.save(update_fields=update_fields)
+        log.catat(log.ANGGOTA, 'Mengubah profil', member, member)
         messages.success(request, 'Profil tersimpan.')
         return redirect('profile')
 
@@ -189,11 +191,14 @@ def riwayat_cancel(request, entry_id):
     if not member or request.method != 'POST':
         return redirect('profile')
 
-    KegiatanAnggota.objects.filter(
+    entry = KegiatanAnggota.objects.filter(
         pk=entry_id,
         member=member,
         status=KegiatanAnggota.STATUS_MENUNGGU,
-    ).delete()
+    ).select_related('kegiatan').first()
+    if entry:
+        entry.delete()
+        log.catat(log.ANGGOTA, f'Membatalkan catatan di {entry.kegiatan.kode}', member, entry.kegiatan)
     return redirect('profile')
 
 
@@ -223,6 +228,7 @@ def riwayat_catat(request):
                 defaults={'role': role, 'catatan': catatan, 'status': KegiatanAnggota.STATUS_MENUNGGU, 'added_by': member},
             )
             if created:
+                log.catat(log.ANGGOTA, f'Mencatat diri di {kegiatan.kode}, menunggu verifikasi', member, kegiatan)
                 messages.success(request, f'Catatanmu di {kegiatan.judul} terkirim. Pengurus akan memverifikasinya.')
             else:
                 messages.info(request, 'Kegiatan ini sudah ada di riwayatmu.')
@@ -286,6 +292,8 @@ def riwayat_catat(request):
                 role=role, catatan=catatan, status=KegiatanAnggota.STATUS_MENUNGGU, added_by=member,
             )
 
+            log.catat(log.ANGGOTA, f'Mencatat kegiatan baru {kegiatan.kode} "{kegiatan.judul}", menunggu verifikasi',
+                      member, kegiatan)
             messages.success(request, f'{kegiatan.judul} sudah dicatat. Pengurus akan memverifikasinya.')
 
         return redirect('profile')

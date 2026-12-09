@@ -457,13 +457,14 @@
       .filter-apply-row { gap: var(--s-2); }
       .filter-apply-row .btn { flex: 1; }
       .filter-panel { display: contents; }
-      .filter-reset-desktop { display: none !important; }
       .page-btn.pg-num { display: none; }
     }
     .filter-panel { display: contents; }
     .scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 65; }
-    .active-filters { display: none; }
-    @media (max-width: 720px) { .active-filters { display:flex; flex-wrap:wrap; gap: 6px; padding: var(--s-3) var(--s-4) 0; } }
+    .active-filters { display:flex; flex-wrap:wrap; align-items:center; gap: 6px; padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
+    .chip-lepas { text-decoration: none; }
+    .chip-lepas:hover { background: var(--primary); color: var(--on-primary); }
+    .chip-lepas:hover .ico { color: inherit; }
 
     /* Tabel jadi daftar baris di ponsel */
     .m-list { display: none; list-style: none; margin: 0; padding: 0; }
@@ -620,6 +621,9 @@
             <div class="nav-dd-handle">{{ member.email }}</div>
           {% endif %}
         </div>
+        {% if member.is_admin %}
+        <a href="{% url 'admin_log' %}" role="menuitem"><svg class="ico" aria-hidden="true"><use href="#i-jam"/></svg>Log aktivitas</a>
+        {% endif %}
         <a href="{% url 'logout' %}" class="nav-dd-out" role="menuitem"><svg class="ico" aria-hidden="true"><use href="#i-keluar"/></svg>Keluar dari akun</a>
       </div>
     </div>

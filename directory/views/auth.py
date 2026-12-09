@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 import secrets
 from datetime import datetime, timezone as dt_timezone
@@ -7,6 +8,7 @@ from django.core.cache import cache
 from django.shortcuts import redirect, render
 from django.contrib.auth.hashers import check_password, make_password
 
+from directory import log_aktivitas as log
 from directory.meta_events import gabung_akun_bayangan
 from directory.models import Member
 from directory.wikimedia import (
@@ -70,6 +72,7 @@ def register(request):
             shadow.password_hash = make_password(password)
             shadow.auth_method = Member.AUTH_EMAIL
             shadow.save(update_fields=['display_name', 'password_hash', 'auth_method'])
+            log.catat(log.ANGGOTA, 'Mendaftar dan mengklaim akun hasil impor', shadow, shadow)
             request.session['member_id'] = shadow.pk
             riwayat_count = shadow.riwayat_kegiatan.filter(
                 status='terverifikasi'
@@ -87,6 +90,7 @@ def register(request):
             auth_method=Member.AUTH_EMAIL,
             wiki_verified=False,
         )
+        log.catat(log.ANGGOTA, 'Mendaftar akun baru', member, member)
         request.session['member_id'] = member.pk
         messages.success(request, 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.')
         return redirect('profile')
@@ -109,6 +113,14 @@ def _get_client_ip(request):
     return request.META.get('REMOTE_ADDR', '0.0.0.0')
 
 
+def _ip_valid(ip):
+    """IP untuk log, atau None bila header berisi nilai yang bukan alamat IP."""
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None
+
+
 def email_login(request):
     if get_session_member(request):
         return redirect('profile')
@@ -119,6 +131,11 @@ def email_login(request):
         attempts = cache.get(cache_key, 0)
 
         if attempts >= _MAX_ATTEMPTS:
+            # Dicatat sekali saat batas tercapai, bukan setiap percobaan yang ditolak
+            if attempts == _MAX_ATTEMPTS:
+                cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
+                log.catat(log.KEAMANAN, f'Login diblokir sementara setelah {_MAX_ATTEMPTS} percobaan gagal',
+                          ip=_ip_valid(ip))
             messages.error(request, 'Terlalu banyak percobaan masuk. Tunggu 1 menit, lalu coba lagi.')
             return render(request, 'directory/login.html', {})
 
@@ -129,11 +146,13 @@ def email_login(request):
             member = Member.objects.get(email=email, auth_method=Member.AUTH_EMAIL)
         except Member.DoesNotExist:
             cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
+            log.catat(log.KEAMANAN, f'Login gagal: email {email or "(kosong)"} tidak terdaftar', ip=_ip_valid(ip))
             messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
             return render(request, 'directory/login.html', {'email': email})
 
         if not check_password(password, member.password_hash):
             cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
+            log.catat(log.KEAMANAN, f'Login gagal: kata sandi salah untuk {email}', objek=member, ip=_ip_valid(ip))
             messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
             return render(request, 'directory/login.html', {'email': email})
 
@@ -251,6 +270,8 @@ def _handle_account_link(request, profile, linking_member_id):
         logger.warning('Sinkronisasi setelah OAuth gagal: %s', e)
         messages.warning(request, 'Akun Wikimedia sudah terhubung, tapi suntinganmu belum bisa ditarik. Coba Sinkronkan suntingan dari profil.')
 
+    log.catat(log.ANGGOTA, f'Menghubungkan akun Wikimedia {wiki_username}'
+                           + (f', {dari_meta} kegiatan Event Meta digabungkan' if dari_meta else ''), member, member)
     if dari_meta:
         messages.info(request, f'{dari_meta} kegiatan dari pendaftaran Event Meta ditambahkan ke riwayatmu.')
 

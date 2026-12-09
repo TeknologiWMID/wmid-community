@@ -435,3 +435,36 @@ class UnggahanMedsos(models.Model):
         """[(label platform, url)] menurut urutan platform."""
         label = dict(AkunMedsos.PLATFORM_CHOICES)
         return [(label[p], self.tautan[p]) for p in label if self.tautan.get(p)]
+
+
+class LogAktivitas(models.Model):
+    """Jejak aksi penting di situs. Hanya ditambah, tidak pernah diubah; dihapus setelah 6 bulan."""
+    KATEGORI_PENGURUS   = 'pengurus'
+    KATEGORI_VERIFIKASI = 'verifikasi'
+    KATEGORI_SINKRON    = 'sinkron'
+    KATEGORI_ANGGOTA    = 'anggota'
+    KATEGORI_KEAMANAN   = 'keamanan'
+    KATEGORI_CHOICES = [
+        (KATEGORI_PENGURUS,   'Aksi pengurus'),
+        (KATEGORI_VERIFIKASI, 'Verifikasi'),
+        (KATEGORI_SINKRON,    'Sinkron data'),
+        (KATEGORI_ANGGOTA,    'Aksi anggota'),
+        (KATEGORI_KEAMANAN,   'Keamanan'),
+    ]
+
+    waktu        = models.DateTimeField(auto_now_add=True, db_index=True)
+    kategori     = models.CharField(max_length=20, choices=KATEGORI_CHOICES)
+    # Kosong berarti sistem (sinkron terjadwal) atau pengunjung yang belum masuk
+    pelaku       = models.ForeignKey('Member', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='log_aktivitas')
+    # Nama pelaku saat kejadian, tetap terbaca walau akunnya berganti nama atau dihapus
+    pelaku_label = models.CharField(max_length=200, blank=True, default='')
+    pesan        = models.CharField(max_length=500)
+    tautan       = models.CharField(max_length=300, blank=True, default='')
+    ip           = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-waktu', '-pk']
+
+    def __str__(self):
+        return f'{self.waktu:%Y-%m-%d %H:%M} {self.pelaku_label or "Sistem"}: {self.pesan}'

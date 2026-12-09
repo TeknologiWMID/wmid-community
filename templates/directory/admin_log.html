@@ -1,0 +1,135 @@
+{% extends "directory/base.html" %}
+{% block title %}Log aktivitas · Pengurus WMID{% endblock %}
+{% block body_class %}density-meja{% endblock %}
+
+{% block head %}
+<style>
+  .tbl-log { min-width: 820px; }
+  .tbl-log td { vertical-align: top; }
+  .log-waktu { white-space: nowrap; }
+  .log-pesan { max-width: 560px; overflow-wrap: anywhere; }
+  .log-kat { display:inline-block; font-size: var(--t-12); font-weight: 700; padding: 2px 8px; border-radius: var(--r-control); background: var(--subtle); color: var(--ink-2); white-space: nowrap; }
+  .log-kat.is-keamanan { background: var(--danger-soft); color: var(--danger); }
+  .log-ip { font-size: var(--t-12); color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  {% include "directory/_admin_nav.html" %}
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Log aktivitas</h1>
+      <p class="page-sub">{{ page_obj.paginator.count }} catatan{% if saringan %} cocok dengan saringan{% endif %}. Log disimpan {{ simpan_bulan }} bulan.</p>
+    </div>
+  </div>
+
+  <section class="card card-flush" aria-label="Daftar log aktivitas">
+    <form method="get" class="filter-form" role="search">
+      {% if per_page != pilihan_per_page.0 %}<input type="hidden" name="per" value="{{ per_page }}">{% endif %}
+      <div class="form-field input-icon">
+        <label class="sr-only" for="f-q">Cari log menurut aktivitas, pelaku, atau alamat IP</label>
+        <svg class="ico" aria-hidden="true"><use href="#i-cari"/></svg>
+        <input type="search" id="f-q" name="q" value="{{ q }}" placeholder="Cari aktivitas, pelaku, atau IP" autocomplete="off" oninput="adminSearch(this.form)">
+      </div>
+      <button type="button" class="btn btn-secondary filter-toggle" aria-expanded="false" aria-controls="f-panel">
+        <svg class="ico" aria-hidden="true"><use href="#i-saring"/></svg>Saring
+      </button>
+      <div class="filter-panel" id="f-panel">
+        <div class="filter-sheet-head">
+          <span class="form-label">Saring log</span>
+          <button type="button" class="icon-btn filter-close" aria-label="Tutup"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="form-field filter-field">
+          <label class="form-label" for="f-kategori">Kategori</label>
+          <select id="f-kategori" name="kategori" onchange="adminFilterChange(this)">
+            <option value="">Semua kategori</option>
+            {% for val, label in kategori_choices %}
+            <option value="{{ val }}" {% if kategori == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-field filter-field">
+          <label class="form-label" for="f-periode">Periode</label>
+          <select id="f-periode" name="periode" onchange="adminFilterChange(this)">
+            <option value="">Semua waktu</option>
+            {% for val, label in periode_choices %}
+            <option value="{{ val }}" {% if periode == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-apply-row">
+          <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus semua</a>
+          <button type="submit" class="btn btn-primary">Tampilkan hasil</button>
+        </div>
+      </div>
+    </form>
+    <div class="scrim" id="filter-scrim" hidden></div>
+    {% include "directory/_saringan_aktif.html" %}
+
+    <div class="tbl-wrap tbl-desktop">
+      <table class="tbl-log">
+        <thead>
+          <tr>
+            <th scope="col">Waktu</th>
+            <th scope="col">Pelaku</th>
+            <th scope="col">Kategori</th>
+            <th scope="col">Aktivitas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in page_obj %}
+          <tr>
+            <td class="log-waktu num">{{ l.waktu|date:"d M Y H:i" }}</td>
+            <td>
+              {% if l.pelaku_id %}<a href="{% url 'admin_anggota_detail' l.pelaku_id %}">{{ l.pelaku_label }}</a>
+              {% elif l.pelaku_label %}{{ l.pelaku_label }}
+              {% elif l.kategori == 'sinkron' %}<span class="muted">Sistem</span>
+              {% else %}<span class="muted">Pengunjung</span>{% endif %}
+              {% if l.ip %}<div class="log-ip num">{{ l.ip }}</div>{% endif %}
+            </td>
+            <td><span class="log-kat is-{{ l.kategori }}">{{ l.get_kategori_display }}</span></td>
+            <td class="log-pesan">{% if l.tautan %}<a href="{{ l.tautan }}">{{ l.pesan }}</a>{% else %}{{ l.pesan }}{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4">
+            <div class="empty-state">
+              {% if saringan %}
+              <strong>Tidak ada log yang cocok.</strong>
+              <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua log.</p>
+              <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus saringan</a>
+              {% else %}
+              <strong>Belum ada aktivitas yang tercatat.</strong>
+              <p>Aksi pengurus, verifikasi, sinkron data, aksi anggota, dan login gagal akan muncul di sini.</p>
+              {% endif %}
+            </div>
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="m-list">
+      {% for l in page_obj %}
+      <li>
+        <div class="m-row" style="grid-template-columns:minmax(0,1fr)">
+          <div style="min-width:0">
+            <div class="m-name" style="white-space:normal">{% if l.tautan %}<a href="{{ l.tautan }}">{{ l.pesan }}</a>{% else %}{{ l.pesan }}{% endif %}</div>
+            <div class="m-sub">
+              <span class="num">{{ l.waktu|date:"d M Y H:i" }}</span>
+              <span>{% if l.pelaku_label %}{{ l.pelaku_label }}{% elif l.kategori == 'sinkron' %}Sistem{% else %}Pengunjung{% endif %}</span>
+              <span class="log-kat is-{{ l.kategori }}">{{ l.get_kategori_display }}</span>
+            </div>
+          </div>
+        </div>
+      </li>
+      {% empty %}
+      <li class="m-empty"><p><strong>{% if saringan %}Tidak ada log yang cocok.{% else %}Belum ada aktivitas yang tercatat.{% endif %}</strong></p></li>
+      {% endfor %}
+    </ul>
+
+    {% include "directory/_pagination_admin.html" with noun="catatan" %}
+  </section>
+</div>
+{% endblock %}

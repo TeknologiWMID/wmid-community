@@ -3,8 +3,9 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 
+from directory import log_aktivitas as log
 from directory.models import Kegiatan, Komunitas, KomunitasAnggota, Member
-from ._umum import angka, kegiatan_per_jenis, khusus_admin, paginate, peserta_terverifikasi, render_admin
+from ._umum import angka, kegiatan_per_jenis, khusus_admin, paginate, peserta_terverifikasi, render_admin, saringan_aktif
 
 
 @khusus_admin
@@ -29,6 +30,7 @@ def admin_komunitas(request, viewer):
 
     return render_admin(request, viewer, 'admin_komunitas.html', 'komunitas', {
         **paginate(qs, request),
+        **saringan_aktif(request, {'q': f'“{q}”', 'jenis': dict(Komunitas.JENIS_CHOICES).get(jenis, jenis)}),
         'q': q, 'jenis': jenis, 'sort': sort,
     })
 
@@ -90,7 +92,12 @@ def admin_komunitas_edit(request, viewer, slug):
 
     if request.method == 'POST':
         if request.POST.get('hapus_anggota', '').strip():
-            KomunitasAnggota.objects.filter(pk=angka(request.POST['hapus_anggota']), komunitas=komunitas).delete()
+            ka = (KomunitasAnggota.objects.filter(pk=angka(request.POST['hapus_anggota']), komunitas=komunitas)
+                  .select_related('member').first())
+            if ka:
+                ka.delete()
+                log.catat(log.PENGURUS, f'Mengeluarkan {ka.member.display_label} dari {komunitas.nama_komunitas}',
+                          viewer, komunitas)
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
 
         if request.POST.get('hapus_kegiatan', '').strip():
@@ -98,12 +105,17 @@ def admin_komunitas_edit(request, viewer, slug):
             if kg:
                 komunitas.kegiatan.remove(kg)
                 kg.kunci_field('komunitas')
+                log.catat(log.PENGURUS, f'Melepas kegiatan {kg.kode} dari {komunitas.nama_komunitas}', viewer, komunitas)
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
 
         if '_add_anggota' in request.POST:
             m = Member.objects.filter(pk=angka(request.POST.get('new_member_id'))).first()
             if m:
-                KomunitasAnggota.objects.get_or_create(member=m, komunitas=komunitas, defaults={'added_by': viewer})
+                _, dibuat = KomunitasAnggota.objects.get_or_create(member=m, komunitas=komunitas,
+                                                                   defaults={'added_by': viewer})
+                if dibuat:
+                    log.catat(log.PENGURUS, f'Menambahkan {m.display_label} ke {komunitas.nama_komunitas}',
+                              viewer, komunitas)
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
 
         if '_add_kegiatan' in request.POST:
@@ -111,6 +123,7 @@ def admin_komunitas_edit(request, viewer, slug):
             if kg:
                 komunitas.kegiatan.add(kg)
                 kg.kunci_field('komunitas')
+                log.catat(log.PENGURUS, f'Mengaitkan kegiatan {kg.kode} ke {komunitas.nama_komunitas}', viewer, komunitas)
             return redirect('admin_komunitas_edit', slug=komunitas.slug)
 
         # Simpan utama
@@ -133,6 +146,7 @@ def admin_komunitas_edit(request, viewer, slug):
 
         komunitas.save(update_fields=['nama_komunitas', 'jenis_komunitas', 'deskripsi', 'pranala_informasi',
                                       'logo', 'is_active', 'narahubung'])
+        log.catat(log.PENGURUS, f'Mengubah data komunitas {komunitas.nama_komunitas}', viewer, komunitas)
         messages.success(request, 'Perubahan data komunitas tersimpan.')
         return redirect('admin_komunitas_detail', slug=komunitas.slug)
 

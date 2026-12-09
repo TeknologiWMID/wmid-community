@@ -32,9 +32,9 @@
       {% if per_page != pilihan_per_page.0 %}<input type="hidden" name="per" value="{{ per_page }}">{% endif %}
       <div class="form-field input-icon">
         <label class="sr-only" for="f-q">Cari anggota</label>
-        <span id="f-q-hint" class="sr-only">Cari menurut nama, username wiki, email, atau lokasi</span>
+        <span id="f-q-hint" class="sr-only">Cari menurut nama, username wiki, keahlian, email, nomor HP, atau lokasi</span>
         <svg class="ico" aria-hidden="true"><use href="#i-cari"/></svg>
-        <input type="search" id="f-q" name="q" value="{{ q }}" placeholder="Cari anggota" aria-describedby="f-q-hint" autocomplete="off" oninput="adminSearch(this.form)">
+        <input type="search" id="f-q" name="q" value="{{ q }}" placeholder="Cari nama, keahlian, atau kontak" aria-describedby="f-q-hint" autocomplete="off" oninput="adminSearch(this.form)">
       </div>
       <button type="button" class="btn btn-secondary filter-toggle" aria-expanded="false" aria-controls="f-panel">
         <svg class="ico" aria-hidden="true"><use href="#i-saring"/></svg>Saring
@@ -72,23 +72,13 @@
           </select>
         </div>
         <div class="filter-apply-row">
-          <a href="{% url 'admin_anggota' %}" class="btn btn-secondary">Hapus saringan</a>
+          <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus semua</a>
           <button type="submit" class="btn btn-primary">Tampilkan hasil</button>
         </div>
       </div>
-      {% if q or avail or kom or sort != 'nama' %}
-      <a href="{% url 'admin_anggota' %}" class="btn btn-quiet filter-reset-desktop">Hapus saringan</a>
-      {% endif %}
     </form>
     <div class="scrim" id="filter-scrim" hidden></div>
-
-    {% if avail or kom or sort != 'nama' %}
-    <div class="active-filters" aria-label="Saringan aktif">
-      {% if avail %}<span class="chip chip-soft">{{ avail|avail_label }}</span>{% endif %}
-      {% if kom %}{% for k in komunitas_all %}{% if k.slug == kom %}<span class="chip chip-soft"><span>{{ k.nama_komunitas }}</span></span>{% endif %}{% endfor %}{% endif %}
-      {% if sort == 'kg-desc' %}<span class="chip chip-soft">Riwayat terbanyak</span>{% elif sort == 'kg-asc' %}<span class="chip chip-soft">Riwayat paling sedikit</span>{% elif sort == 'join-desc' %}<span class="chip chip-soft">Baru mendaftar</span>{% endif %}
-    </div>
-    {% endif %}
+    {% include "directory/_saringan_aktif.html" %}
 
     <div class="tbl-wrap tbl-desktop">
       <table class="tbl-anggota tbl-hover">
@@ -145,7 +135,7 @@
             <div class="empty-state">
               <strong>Tidak ada anggota yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua anggota.</p>
-              <a href="{% url 'admin_anggota' %}" class="btn btn-secondary">Hapus saringan</a>
+              <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus saringan</a>
             </div>
           </td></tr>
           {% endfor %}

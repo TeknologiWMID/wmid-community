@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 
+from directory import log_aktivitas as log
 from directory.models import AkunMedsos, Komunitas, RekapMedsos, UnggahanMedsos
 from ._umum import angka, khusus_admin, render_admin
 
@@ -112,6 +113,8 @@ def admin_medsos_unggahan(request, viewer, pk=None):
         if unggahan and request.POST.get('aksi') == 'hapus':
             komunitas_id, bulan = unggahan.komunitas_id, unggahan.tanggal.replace(day=1)
             unggahan.delete()
+            log.catat(log.PENGURUS, f'Menghapus unggahan medsos "{unggahan.judul}" ({unggahan.komunitas})',
+                      viewer, unggahan.komunitas)
             messages.success(request, 'Unggahan dihapus.')
             return _kembali_ke_daftar(komunitas_id, bulan)
 
@@ -132,7 +135,10 @@ def admin_medsos_unggahan(request, viewer, pk=None):
         if not unggahan.komunitas_id or not unggahan.tanggal or not unggahan.judul:
             messages.error(request, 'Pilih komunitas, lalu isi tanggal dan judul unggahan.')
         else:
+            aksi = 'Mengubah' if unggahan.pk else 'Menambahkan'
             unggahan.save()
+            log.catat(log.PENGURUS, f'{aksi} unggahan medsos "{unggahan.judul}" ({unggahan.komunitas})',
+                      viewer, unggahan.komunitas)
             messages.success(request, 'Unggahan tersimpan.')
             return _kembali_ke_daftar(unggahan.komunitas_id, unggahan.tanggal.replace(day=1))
         komunitas_pilihan = unggahan.komunitas_id
@@ -176,6 +182,8 @@ def admin_medsos_catatan(request, viewer, komunitas_pk):
         rekap.catatan_komunikasi = request.POST.get('catatan_komunikasi', '').replace('\r\n', '\n').strip()
         rekap.diubah_oleh = viewer
         rekap.save()
+        log.catat(log.PENGURUS, f'Menyimpan catatan medsos {komunitas.nama_komunitas} bulan {bulan:%m/%Y}',
+                  viewer, komunitas)
         messages.success(request, f'Catatan {komunitas.nama_komunitas} tersimpan.')
         return _kembali_ke_daftar(komunitas.pk, bulan)
 
@@ -200,6 +208,7 @@ def admin_medsos_akun(request, viewer, pk=None):
         if akun and request.POST.get('aksi') == 'hapus':
             nama = str(akun)
             akun.delete()
+            log.catat(log.PENGURUS, f'Menghapus akun medsos {nama}', viewer, akun.komunitas)
             messages.success(request, f'Akun {nama} dihapus.')
             return redirect('admin_medsos_akun_daftar')
 
@@ -210,6 +219,7 @@ def admin_medsos_akun(request, viewer, pk=None):
             messages.error(request, 'Pilih komunitas dan platform, lalu isi nama akunnya.')
         else:
             akun = akun or AkunMedsos()
+            aksi = 'Mengubah' if akun.pk else 'Menambahkan'
             akun.komunitas, akun.platform, akun.nama_akun = komunitas, platform, nama_akun
             akun.tautan = request.POST.get('tautan', '').strip()[:500]
             try:
@@ -218,6 +228,7 @@ def admin_medsos_akun(request, viewer, pk=None):
             except IntegrityError:
                 messages.error(request, 'Akun dengan platform dan nama itu sudah ada untuk komunitas ini.')
             else:
+                log.catat(log.PENGURUS, f'{aksi} akun medsos {akun}', viewer, komunitas)
                 messages.success(request, 'Akun media sosial tersimpan.')
                 return redirect('admin_medsos_akun_daftar')
 

@@ -54,6 +54,19 @@ def paginate(qs, request):
             'per_page': per_page, 'pilihan_per_page': BARIS_PER_HALAMAN}
 
 
+def saringan_aktif(request, label):
+    """Chip saringan yang sedang dipakai, masing-masing dengan tautan untuk melepasnya saja.
+    label: {parameter GET: teks chip}. Urutan dan jumlah baris per halaman tetap dibawa."""
+    def tanpa(*params):
+        sisa = request.GET.copy()
+        for p in (*params, 'page'):
+            sisa.pop(p, None)
+        return f'?{sisa.urlencode()}' if sisa else request.path
+    chips = [{'label': teks, 'url': tanpa(p)} for p, teks in label.items()
+             if teks and request.GET.get(p, '').strip()]
+    return {'saringan': chips, 'url_hapus_semua': tanpa(*label)}
+
+
 def angka(raw):
     """ID dari formulir, atau None bila bukan angka."""
     raw = (raw or '').strip()

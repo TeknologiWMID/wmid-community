@@ -4,8 +4,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 
+from directory import log_aktivitas as log
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, Member
-from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin
+from directory.templatetags.directory_tags import avail_label
+from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin, saringan_aktif
 
 
 def _riwayat(target):
@@ -32,8 +34,8 @@ def admin_anggota(request, viewer):
     )
     if q:
         qs = qs.filter(
-            Q(display_name__icontains=q) | Q(email__icontains=q) |
-            Q(location__icontains=q) | Q(wikimedia_username__icontains=q)
+            Q(display_name__icontains=q) | Q(email__icontains=q) | Q(phone__icontains=q) |
+            Q(location__icontains=q) | Q(wikimedia_username__icontains=q) | Q(skills__icontains=q)
         )
     if avail:
         qs = qs.filter(availability=avail)
@@ -52,9 +54,15 @@ def admin_anggota(request, viewer):
                         output_field=IntegerField())
     ).order_by('_is_import', *sort_map.get(sort, sort_map['nama']))
 
+    komunitas_all = Komunitas.objects.order_by('nama_komunitas')
     return render_admin(request, viewer, 'admin_anggota.html', 'anggota', {
         **paginate(qs, request),
-        'komunitas_all': Komunitas.objects.order_by('nama_komunitas'),
+        **saringan_aktif(request, {
+            'q':         f'“{q}”',
+            'avail':     avail_label(avail),
+            'komunitas': next((k.nama_komunitas for k in komunitas_all if k.slug == kom), kom),
+        }),
+        'komunitas_all': komunitas_all,
         'q': q, 'avail': avail, 'kom': kom, 'sort': sort,
     })
 
@@ -112,7 +120,11 @@ def admin_anggota_edit(request, viewer, pk):
     if request.method == 'POST':
         # Hapus satu riwayat
         if request.POST.get('hapus_riwayat', '').strip():
-            KegiatanAnggota.objects.filter(pk=angka(request.POST['hapus_riwayat']), member=target).delete()
+            ka = (KegiatanAnggota.objects.filter(pk=angka(request.POST['hapus_riwayat']), member=target)
+                  .select_related('kegiatan').first())
+            if ka:
+                ka.delete()
+                log.catat(log.PENGURUS, f'Menghapus riwayat {target.display_label} di {ka.kegiatan.kode}', viewer, target)
             return redirect('admin_anggota_edit', pk=target.pk)
 
         # Tambah riwayat
@@ -120,7 +132,7 @@ def admin_anggota_edit(request, viewer, pk):
             kg = Kegiatan.objects.filter(pk=angka(request.POST.get('new_kegiatan_id'))).first()
             role = request.POST.get('new_kegiatan_role', 'peserta')
             if kg:
-                KegiatanAnggota.objects.get_or_create(
+                _, dibuat = KegiatanAnggota.objects.get_or_create(
                     kegiatan=kg, member=target,
                     defaults={
                         'role':        role if role in PERAN_KEGIATAN else 'peserta',
@@ -130,18 +142,25 @@ def admin_anggota_edit(request, viewer, pk):
                         'verified_at': timezone.now(),
                     },
                 )
+                if dibuat:
+                    log.catat(log.PENGURUS, f'Menambahkan riwayat {target.display_label} di {kg.kode}', viewer, target)
             return redirect('admin_anggota_edit', pk=target.pk)
 
         # Simpan utama
+        perubahan = []
         new_role = request.POST.get('role', '')
         if new_role in (Member.ROLE_USER, Member.ROLE_ADMIN):
             if target.pk == viewer.pk and new_role != Member.ROLE_ADMIN:
                 messages.error(request, 'Kamu tidak bisa mengubah peranmu sendiri. Minta pengurus lain untuk mengubahnya.')
                 return redirect('admin_anggota_edit', pk=target.pk)
+            if new_role != target.role:
+                perubahan.append(f'peran jadi {dict(Member.ROLE_CHOICES)[new_role]}')
             target.role = new_role
 
         new_avail = request.POST.get('availability', '')
         if new_avail in dict(Member.AVAIL_CHOICES):
+            if new_avail != target.availability:
+                perubahan.append(f'ketersediaan jadi {avail_label(new_avail)}')
             target.availability = new_avail
         target.save(update_fields=['role', 'availability'])
 
@@ -150,8 +169,12 @@ def admin_anggota_edit(request, viewer, pk):
         for kid in kom_ids - current_koms:
             KomunitasAnggota.objects.get_or_create(member=target, komunitas_id=kid, defaults={'added_by': viewer})
         KomunitasAnggota.objects.filter(member=target, komunitas_id__in=current_koms - kom_ids).delete()
+        for label, ids in (('masuk', kom_ids - current_koms), ('keluar dari', current_koms - kom_ids)):
+            nama = Komunitas.objects.filter(pk__in=ids).values_list('nama_komunitas', flat=True)
+            if nama:
+                perubahan.append(f'{label} {", ".join(nama)}')
 
-        for r in target.riwayat_kegiatan.exclude(status=KegiatanAnggota.STATUS_DITOLAK):
+        for r in target.riwayat_kegiatan.exclude(status=KegiatanAnggota.STATUS_DITOLAK).select_related('kegiatan'):
             new_status = request.POST.get(f'riwayat_{r.pk}_status', '')
             new_r_role = request.POST.get(f'riwayat_{r.pk}_role', '')
             changed = []
@@ -167,7 +190,10 @@ def admin_anggota_edit(request, viewer, pk):
                 changed.append('role')
             if changed:
                 r.save(update_fields=changed)
+                perubahan.append(f'riwayat {r.kegiatan.kode}')
 
+        if perubahan:
+            log.catat(log.PENGURUS, f'Mengubah data {target.display_label}: {"; ".join(perubahan)}', viewer, target)
         messages.success(request, 'Perubahan data anggota tersimpan.')
         return redirect('admin_anggota_detail', pk=target.pk)
 

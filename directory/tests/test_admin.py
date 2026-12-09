@@ -38,7 +38,7 @@ class HalamanAdminTest(AdminTestCase):
             f'/admin/komunitas/{self.komunitas.slug}/', f'/admin/komunitas/{self.komunitas.slug}/edit/',
             '/admin/kegiatan/', '/admin/kegiatan/?q=kopdar&sort=peserta', '/admin/kegiatan/tambah/',
             f'/admin/kegiatan/{self.kegiatan.kode}/', f'/admin/kegiatan/{self.kegiatan.kode}/edit/',
-            '/admin/verifikasi/',
+            '/admin/verifikasi/', '/admin/log/', '/admin/log/?kategori=keamanan&periode=7-hari&q=x',
         ]
 
     def test_semua_halaman_terbuka_untuk_admin(self):
@@ -83,6 +83,27 @@ class HalamanAdminTest(AdminTestCase):
     def test_daftar_komunitas_menghitung_per_jenis(self):
         k = self.client.get('/admin/komunitas/').context['page_obj'][0]
         self.assertEqual((k.anggota_count, k.kg_count, k.kg_kopdar, k.kg_wikilatih), (1, 1, 1, 0))
+
+    def test_daftar_kegiatan_disaring_per_komunitas(self):
+        buat_kegiatan('Kegiatan lain')
+        resp = self.client.get('/admin/kegiatan/', {'komunitas': 'wiki-ambon'})
+        self.assertEqual([k.judul for k in resp.context['page_obj']], ['Kopdar Ambon'])
+        self.assertEqual([c['label'] for c in resp.context['saringan']], ['Wiki Ambon'])
+
+    def test_cari_anggota_menurut_keahlian_dan_kontak(self):
+        buat_anggota('Budi', skills='Fotografi, Wikidata', phone='081234567890')
+        for q in ('wikidata', '0812345', 'sari@contoh'):
+            nama = [m.display_name for m in self.client.get('/admin/anggota/', {'q': q}).context['page_obj']]
+            self.assertEqual(nama, ['Sari'] if q == 'sari@contoh' else ['Budi'], q)
+
+    def test_saringan_aktif_bisa_dilepas_satu_per_satu(self):
+        resp = self.client.get('/admin/anggota/', {'q': 'sari', 'komunitas': 'wiki-ambon', 'sort': 'kg-desc',
+                                                   'per': 50, 'page': 2})
+        chips = {c['label']: c['url'] for c in resp.context['saringan']}
+        self.assertEqual(list(chips), ['“sari”', 'Wiki Ambon'])
+        self.assertEqual(chips['Wiki Ambon'], '?q=sari&sort=kg-desc&per=50')
+        self.assertEqual(resp.context['url_hapus_semua'], '?sort=kg-desc&per=50')
+        self.assertEqual(self.client.get('/admin/kegiatan/').context['saringan'], [])
 
 
 class EksporAdminTest(AdminTestCase):

@@ -38,6 +38,7 @@ urlpatterns = [
     path('admin/kegiatan/<str:kode>/import/', views.admin_kegiatan_import, name='admin_kegiatan_import'),
     path('admin/kegiatan/<str:kode>/peserta-meta/', views.admin_kegiatan_sync_meta, name='admin_kegiatan_sync_meta'),
     path('admin/verifikasi/', views.admin_kegiatan_list, name='admin_verifikasi'),
+    path('admin/log/', views.admin_log, name='admin_log'),
     path('admin/medsos/', views.admin_medsos, name='admin_medsos'),
     path('admin/medsos/unggahan/tambah/', views.admin_medsos_unggahan, name='admin_medsos_unggahan_tambah'),
     path('admin/medsos/unggahan/<int:pk>/ubah/', views.admin_medsos_unggahan, name='admin_medsos_unggahan_ubah'),

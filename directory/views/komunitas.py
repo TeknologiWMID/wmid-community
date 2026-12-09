@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from directory import log_aktivitas as log
 from directory.models import Kegiatan, Komunitas, KomunitasAnggota, KomunitasAnggotaPending
 from directory.sinkron import sinkron_komunitas
 from .utils import get_session_member, tujuan_kembali
@@ -22,9 +23,11 @@ def sync_komunitas(request):
         hasil = sinkron_komunitas()
     except (requests.RequestException, ValueError) as e:
         logger.warning('Sinkronisasi komunitas gagal: %s', e)
+        log.catat(log.SINKRON, 'Sinkron komunitas dari dashboard gagal', member)
         messages.error(request, 'Data dari situs WMID tidak bisa diambil saat ini. Coba lagi nanti.')
         return redirect('komunitas_list')
 
+    log.catat(log.SINKRON, f'Sinkron komunitas dari dashboard: {log.ringkas_hasil(hasil)}', member)
     messages.success(request, f"Sinkronisasi selesai: {hasil['baru']} komunitas baru, "
                               f"{hasil['sudah_ada']} sudah ada sebelumnya.")
     return redirect('komunitas_list')
@@ -114,9 +117,11 @@ def komunitas_join(request, slug):
             # Stale pending keluar (member sudah dihapus admin tapi pending belum dibersihkan)
             existing.tipe = KomunitasAnggotaPending.TIPE_GABUNG
             existing.save(update_fields=['tipe'])
+            log.catat(log.ANGGOTA, f'Meminta bergabung dengan {komunitas.nama_komunitas}', member, komunitas)
             messages.success(request, f'Permintaan bergabung dengan {komunitas.nama_komunitas} terkirim. Pengurus akan memeriksanya.')
     else:
         KomunitasAnggotaPending.objects.create(member=member, komunitas=komunitas, tipe=KomunitasAnggotaPending.TIPE_GABUNG)
+        log.catat(log.ANGGOTA, f'Meminta bergabung dengan {komunitas.nama_komunitas}', member, komunitas)
         messages.success(request, f'Permintaan bergabung dengan {komunitas.nama_komunitas} terkirim. Pengurus akan memeriksanya.')
     return redirect(tujuan_kembali(request, 'profile'))
 
@@ -126,7 +131,12 @@ def komunitas_pending_cancel(request, slug):
     if not member or request.method != 'POST':
         return redirect('komunitas_list')
 
-    KomunitasAnggotaPending.objects.filter(member=member, komunitas__slug=slug).delete()
+    pending = KomunitasAnggotaPending.objects.filter(member=member, komunitas__slug=slug).select_related('komunitas').first()
+    if pending:
+        pending.delete()
+        arah = 'bergabung dengan' if pending.tipe == KomunitasAnggotaPending.TIPE_GABUNG else 'keluar dari'
+        log.catat(log.ANGGOTA, f'Membatalkan permintaan {arah} {pending.komunitas.nama_komunitas}',
+                  member, pending.komunitas)
     return redirect(tujuan_kembali(request, 'profile_edit') + '#komunitas')
 
 
@@ -149,6 +159,7 @@ def komunitas_leave(request, slug):
         defaults={'tipe': KomunitasAnggotaPending.TIPE_KELUAR},
     )
     if created:
+        log.catat(log.ANGGOTA, f'Meminta keluar dari {komunitas.nama_komunitas}', member, komunitas)
         messages.success(request, f'Permintaan keluar dari {komunitas.nama_komunitas} terkirim. Pengurus akan memeriksanya.')
     else:
         messages.info(request, 'Permintaanmu sudah terkirim sebelumnya dan masih menunggu.')

@@ -8,6 +8,7 @@ from django.db.models.functions import ExtractYear, TruncMonth
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from directory import log_aktivitas as log
 from directory.models import Kegiatan, KegiatanAnggota
 from directory.sinkron import sinkron_kegiatan
 from .utils import get_session_member
@@ -93,6 +94,10 @@ def kegiatan_daftar(request, kode):
         kegiatan=kegiatan, member=member,
         defaults={'role': role, 'catatan': catatan, 'status': status, 'added_by': member},
     )
+    if created:
+        log.catat(log.ANGGOTA, f'Mendaftar di {kegiatan.kode} sebagai {obj.get_role_display().lower()}'
+                               + (', menunggu verifikasi' if status == KegiatanAnggota.STATUS_MENUNGGU else ''),
+                  member, kegiatan)
     if not created:
         messages.info(request, 'Kegiatan ini sudah ada di riwayatmu.')
     elif status == KegiatanAnggota.STATUS_MENUNGGU:
@@ -114,9 +119,11 @@ def sync_kegiatan(request):
         hasil = sinkron_kegiatan()
     except (requests.RequestException, ValueError) as e:
         logger.warning('Sinkronisasi kegiatan gagal: %s', e)
+        log.catat(log.SINKRON, 'Sinkron kegiatan dari dashboard gagal', member)
         messages.error(request, 'Data dari situs WMID tidak bisa diambil saat ini. Coba lagi nanti.')
         return redirect('kegiatan_list')
 
+    log.catat(log.SINKRON, f'Sinkron kegiatan dari dashboard: {log.ringkas_hasil(hasil)}', member)
     messages.success(request, f"Sinkronisasi selesai: {hasil['baru']} kegiatan baru, "
                               f"{hasil['diperbarui']} diperbarui, {hasil['tetap']} tidak berubah.")
     return redirect('kegiatan_list')

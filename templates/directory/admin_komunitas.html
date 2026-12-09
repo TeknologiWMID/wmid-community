@@ -84,15 +84,13 @@
           </div>
         </div>
         <div class="filter-apply-row">
-          <a href="{% url 'admin_komunitas' %}" class="btn btn-secondary">Hapus saringan</a>
+          <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus semua</a>
           <button type="submit" class="btn btn-primary">Tampilkan hasil</button>
         </div>
       </div>
-      {% if q or jenis or sort and sort != 'anggota' %}
-      <a href="{% url 'admin_komunitas' %}" class="btn btn-quiet filter-reset-desktop">Hapus saringan</a>
-      {% endif %}
     </form>
     <div class="scrim" id="filter-scrim" hidden></div>
+    {% include "directory/_saringan_aktif.html" %}
 
     <div class="tbl-wrap tbl-desktop">
       <table class="tbl-kom tbl-hover is-per-jenis" id="tbl-kom">
@@ -157,7 +155,7 @@
             <div class="empty-state">
               <strong>Tidak ada komunitas yang cocok.</strong>
               <p>Coba kata kunci lain, atau hapus saringan untuk melihat semua komunitas.</p>
-              <a href="{% url 'admin_komunitas' %}" class="btn btn-secondary">Hapus saringan</a>
+              <a href="{{ url_hapus_semua }}" class="btn btn-secondary">Hapus saringan</a>
             </div>
           </td></tr>
           {% endfor %}
