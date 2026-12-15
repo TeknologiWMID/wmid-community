@@ -3,6 +3,7 @@ import logging
 import secrets
 from datetime import datetime, timezone as dt_timezone
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect, render
@@ -17,12 +18,26 @@ from directory.wikimedia import (
     fetch_profile,
     sync_contributions,
 )
-from .utils import get_session_member, store_sync_result
+from .utils import get_session_member, masuk_sesi, store_sync_result
 
 
 logger = logging.getLogger(__name__)
 
 _OAUTH_PUTUS = 'Proses menghubungkan akun terputus. Mulai lagi dari tombol Hubungkan akun Wikimedia di profil.'
+
+def _sandi_valid(request, password, password2):
+    """Periksa kata sandi baru; pesan kesalahan langsung ditambahkan ke messages."""
+    if not password:
+        messages.error(request, 'Kata sandi belum diisi.')
+        return False
+    if len(password) < 8:
+        messages.error(request, 'Kata sandi terlalu pendek. Pakai minimal 8 karakter.')
+        return False
+    if password != password2:
+        messages.error(request, 'Kedua kata sandi tidak sama. Ketik ulang dengan teliti.')
+        return False
+    return True
+
 
 def register(request):
     if get_session_member(request):
@@ -43,14 +58,7 @@ def register(request):
         if not email:
             messages.error(request, 'Email belum diisi.')
             has_error = True
-        if not password:
-            messages.error(request, 'Kata sandi belum diisi.')
-            has_error = True
-        elif len(password) < 8:
-            messages.error(request, 'Kata sandi terlalu pendek. Pakai minimal 8 karakter.')
-            has_error = True
-        if password and password != password2:
-            messages.error(request, 'Kedua kata sandi tidak sama. Ketik ulang dengan teliti.')
+        if not _sandi_valid(request, password, password2):
             has_error = True
         shadow = None
         if email:
@@ -73,7 +81,7 @@ def register(request):
             shadow.auth_method = Member.AUTH_EMAIL
             shadow.save(update_fields=['display_name', 'password_hash', 'auth_method'])
             log.catat(log.ANGGOTA, 'Mendaftar dan mengklaim akun hasil impor', shadow, shadow)
-            request.session['member_id'] = shadow.pk
+            masuk_sesi(request, shadow)
             riwayat_count = shadow.riwayat_kegiatan.filter(
                 status='terverifikasi'
             ).count()
@@ -91,7 +99,7 @@ def register(request):
             wiki_verified=False,
         )
         log.catat(log.ANGGOTA, 'Mendaftar akun baru', member, member)
-        request.session['member_id'] = member.pk
+        masuk_sesi(request, member)
         messages.success(request, 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.')
         return redirect('profile')
 
@@ -121,6 +129,10 @@ def _ip_valid(ip):
         return None
 
 
+def _render_login(request, email=''):
+    return render(request, 'directory/login.html', {'email': email, 'email_aktif': settings.EMAIL_AKTIF})
+
+
 def email_login(request):
     if get_session_member(request):
         return redirect('profile')
@@ -137,7 +149,7 @@ def email_login(request):
                 log.catat(log.KEAMANAN, f'Login diblokir sementara setelah {_MAX_ATTEMPTS} percobaan gagal',
                           ip=_ip_valid(ip))
             messages.error(request, 'Terlalu banyak percobaan masuk. Tunggu 1 menit, lalu coba lagi.')
-            return render(request, 'directory/login.html', {})
+            return _render_login(request)
 
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
@@ -148,20 +160,20 @@ def email_login(request):
             cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
             log.catat(log.KEAMANAN, f'Login gagal: email {email or "(kosong)"} tidak terdaftar', ip=_ip_valid(ip))
             messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
-            return render(request, 'directory/login.html', {'email': email})
+            return _render_login(request, email)
 
         if not check_password(password, member.password_hash):
             cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
             log.catat(log.KEAMANAN, f'Login gagal: kata sandi salah untuk {email}', objek=member, ip=_ip_valid(ip))
             messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
-            return render(request, 'directory/login.html', {'email': email})
+            return _render_login(request, email)
 
         cache.delete(cache_key)
-        request.session['member_id'] = member.pk
+        masuk_sesi(request, member)
         messages.success(request, f'Selamat datang kembali, {member.display_name or email}.')
         return redirect('profile')
 
-    return render(request, 'directory/login.html', {})
+    return _render_login(request)
 
 
 def oauth_login(request):
@@ -276,7 +288,7 @@ def _handle_account_link(request, profile, linking_member_id):
         messages.info(request, f'{dari_meta} kegiatan dari pendaftaran Event Meta ditambahkan ke riwayatmu.')
 
     messages.success(request, f'Akun Wikimedia {wiki_username} sudah terhubung.')
-    request.session['member_id'] = member.pk
+    masuk_sesi(request, member)
     return redirect('profile')
 
 

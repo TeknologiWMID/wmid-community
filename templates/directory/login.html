@@ -26,6 +26,7 @@
               <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
             </button>
           </div>
+          {% if email_aktif %}<p class="form-hint"><a href="{% url 'lupa_sandi' %}">Lupa kata sandi?</a></p>{% endif %}
         </div>
         <button type="submit" class="btn btn-primary">Masuk</button>
       </form>

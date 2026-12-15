@@ -1,7 +1,19 @@
 from django.urls import reverse
+from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from directory.models import Member
+
+
+def _sidik_sandi(member):
+    """Berubah setiap kata sandi diganti, sehingga sesi yang dibuka dengan sandi lama tidak berlaku lagi."""
+    return salted_hmac('directory.sesi', member.password_hash).hexdigest()
+
+
+def masuk_sesi(request, member):
+    request.session.cycle_key()
+    request.session['member_id'] = member.pk
+    request.session['sidik_sandi'] = _sidik_sandi(member)
 
 
 def get_session_member(request):
@@ -9,10 +21,18 @@ def get_session_member(request):
     if not member_id:
         return None
     try:
-        return Member.objects.get(pk=member_id)
+        member = Member.objects.get(pk=member_id)
     except Member.DoesNotExist:
         request.session.pop('member_id', None)
         return None
+    sidik = request.session.get('sidik_sandi')
+    if sidik is None:
+        # Sesi yang dibuka sebelum sidik dicatat: catat sekarang supaya tidak semua orang keluar saat rilis
+        request.session['sidik_sandi'] = _sidik_sandi(member)
+    elif not constant_time_compare(sidik, _sidik_sandi(member)):
+        request.session.flush()
+        return None
+    return member
 
 
 def tujuan_kembali(request, default):

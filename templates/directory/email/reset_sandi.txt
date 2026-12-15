@@ -1,0 +1,15 @@
+{% autoescape off %}Halo {{ nama }},
+
+Ada permintaan untuk mengatur ulang kata sandi akunmu di Direktori Sukarelawan WMID. Buka tautan ini untuk membuat kata sandi baru:
+
+{{ tautan }}
+
+Tautan berlaku {{ menit }} menit dan hanya bisa dipakai sekali.
+
+Kalau kamu tidak memintanya, abaikan email ini. Kata sandimu tidak berubah.
+
+Salam,
+Wikimedia Indonesia
+
+Email ini dikirim otomatis. Jangan dibalas.
+{% endautoescape %}

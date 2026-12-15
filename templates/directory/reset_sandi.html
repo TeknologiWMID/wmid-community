@@ -1,0 +1,41 @@
+{% extends "directory/base.html" %}
+{% block title %}Buat kata sandi baru · Direktori Sukarelawan WMID{% endblock %}
+{% block head %}{% include "directory/_auth_style.html" %}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-box">
+    <div class="auth-head">
+      <h1>Buat kata sandi baru</h1>
+      <p>Untuk akun {{ email }}.</p>
+    </div>
+
+    <div class="auth-panel">
+      <form method="post">
+        {% csrf_token %}
+        <input type="email" name="email" value="{{ email }}" autocomplete="username" hidden>
+        <div class="form-field">
+          <label class="form-label" for="password">Kata sandi baru</label>
+          <div class="pw-wrap">
+            <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="pw-hint" required autofocus>
+            <button type="button" class="pw-toggle" data-pw="password" aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
+            </button>
+          </div>
+          <p class="form-hint" id="pw-hint">Minimal 8 karakter.</p>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="password2">Ketik ulang kata sandi baru</label>
+          <div class="pw-wrap">
+            <input type="password" id="password2" name="password2" autocomplete="new-password" required>
+            <button type="button" class="pw-toggle" data-pw="password2" aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan kata sandi</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

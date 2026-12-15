@@ -1,0 +1,32 @@
+{% extends "directory/base.html" %}
+{% block title %}Lupa kata sandi · Direktori Sukarelawan WMID{% endblock %}
+{% block head %}{% include "directory/_auth_style.html" %}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-box">
+    <div class="auth-head">
+      <h1>Lupa kata sandi</h1>
+      <p>Tulis email akunmu. Kami kirim tautan untuk membuat kata sandi baru.</p>
+    </div>
+
+    <div class="auth-panel">
+      <form method="post" action="{% url 'lupa_sandi' %}">
+        {% csrf_token %}
+        <div class="form-field">
+          <label class="form-label" for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="email@example.com"
+                 autocomplete="email" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-primary">Kirim tautan</button>
+      </form>
+      <div class="auth-note">
+        <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+        <p>Pernah ikut kegiatan WMID tapi belum pernah mendaftar? Pakai email yang sama dengan saat itu untuk membuat kata sandi.</p>
+      </div>
+    </div>
+
+    <p class="auth-footer">Ingat kata sandinya? <a href="{% url 'email_login' %}">Masuk</a></p>
+  </div>
+</div>
+{% endblock %}

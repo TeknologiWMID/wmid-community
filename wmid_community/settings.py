@@ -91,6 +91,16 @@ DASHBOARD_API_BASE_URL = os.environ.get('DASHBOARD_API_BASE_URL', 'https://dashb
 # oleh `manage.py kosongkan_kegiatan`. Kosong = semua kegiatan.
 KEGIATAN_MULAI = date.fromisoformat(os.environ['KEGIATAN_MULAI']) if os.environ.get('KEGIATAN_MULAI') else None
 
+# Email keluar (SMTP). Fitur yang mengirim email (lupa kata sandi) mati selama EMAIL_HOST kosong.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_DARI', 'Direktori Sukarelawan WMID <noreply@wikimedia.or.id>')
+EMAIL_AKTIF = bool(EMAIL_HOST)
+
 CONTRIB_PROJECT = os.environ.get('CONTRIB_PROJECT', 'id.wikipedia.org')
 
 MAX_WIKIS_TO_SYNC = int(os.environ.get('MAX_WIKIS_TO_SYNC', 30))

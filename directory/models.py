@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.db import IntegrityError, models
+from django.utils import timezone
 
 
 class Member(models.Model):
@@ -272,12 +275,10 @@ class Kegiatan(models.Model):
 
     @property
     def sudah_selesai(self):
-        from django.utils import timezone
         return self.tanggal_selesai < timezone.now()
 
     @property
     def sedang_berlangsung(self):
-        from django.utils import timezone
         now = timezone.now()
         return self.tanggal_mulai <= now <= self.tanggal_selesai
 
@@ -468,3 +469,24 @@ class LogAktivitas(models.Model):
 
     def __str__(self):
         return f'{self.waktu:%Y-%m-%d %H:%M} {self.pelaku_label or "Sistem"}: {self.pesan}'
+
+
+class TokenResetSandi(models.Model):
+    """Tautan atur ulang kata sandi yang dikirim lewat email. Yang disimpan hanya hash token-nya;
+    berlaku 1 jam dan sekali pakai."""
+    BERLAKU_MENIT = 60
+
+    member     = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='token_reset_sandi')
+    token_hash = models.CharField(max_length=64, unique=True)
+    dibuat     = models.DateTimeField(auto_now_add=True, db_index=True)
+    dipakai    = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-dibuat']
+
+    def __str__(self):
+        return f'{self.member} {self.dibuat:%Y-%m-%d %H:%M}'
+
+    @classmethod
+    def bersihkan_lama(cls):
+        return cls.objects.filter(dibuat__lt=timezone.now() - timedelta(days=1)).delete()[0]
