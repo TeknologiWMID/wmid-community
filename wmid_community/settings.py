@@ -98,7 +98,7 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_TIMEOUT = 20
-DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_DARI', 'Direktori Sukarelawan WMID <noreply@wikimedia.or.id>')
+DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_DARI', 'Sukarelawan Wikimedia Indonesia <noreply@wikimedia.or.id>')
 EMAIL_AKTIF = bool(EMAIL_HOST)
 
 CONTRIB_PROJECT = os.environ.get('CONTRIB_PROJECT', 'id.wikipedia.org')

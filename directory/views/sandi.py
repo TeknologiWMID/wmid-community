@@ -40,7 +40,7 @@ def _jalankan_latar(fungsi):
 
 
 def _kirim_email(member, tautan):
-    subjek = 'Atur ulang kata sandi Direktori Sukarelawan WMID'
+    subjek = 'Atur ulang kata sandi Sukarelawan Wikimedia Indonesia'
     isi = render_to_string('directory/email/reset_sandi.txt', {
         'nama': member.display_name or member.email,
         'tautan': tautan,

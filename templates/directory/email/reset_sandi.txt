@@ -1,6 +1,6 @@
 {% autoescape off %}Halo {{ nama }},
 
-Ada permintaan untuk mengatur ulang kata sandi akunmu di Direktori Sukarelawan WMID. Buka tautan ini untuk membuat kata sandi baru:
+Ada permintaan untuk mengatur ulang kata sandi akunmu di situs Sukarelawan Wikimedia Indonesia. Buka tautan ini untuk membuat kata sandi baru:
 
 {{ tautan }}
 

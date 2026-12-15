@@ -15,7 +15,7 @@ class Command(BaseCommand):
         self.stdout.write(f'Mengirim lewat {settings.EMAIL_HOST}:{settings.EMAIL_PORT} '
                           f'sebagai {settings.EMAIL_HOST_USER or "(tanpa login)"}...')
         try:
-            send_mail('Email uji Direktori Sukarelawan WMID',
+            send_mail('Email uji Sukarelawan Wikimedia Indonesia',
                       'Kalau email ini sampai, pengaturan SMTP sudah benar.',
                       None, [tujuan])
         except Exception as e:
