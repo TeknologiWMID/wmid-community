@@ -490,3 +490,25 @@ class TokenResetSandi(models.Model):
     @classmethod
     def bersihkan_lama(cls):
         return cls.objects.filter(dibuat__lt=timezone.now() - timedelta(days=1)).delete()[0]
+
+
+class PendaftaranTertunda(models.Model):
+    """Pendaftaran yang menunggu email diverifikasi. Akun (Member) baru dibuat, atau akun hasil impor
+    baru diklaim, setelah tautan di email diklik; jadi email milik orang lain tidak bisa dipakai mendaftar."""
+    BERLAKU_JAM = 24
+
+    email         = models.EmailField(db_index=True)
+    display_name  = models.CharField(max_length=200)
+    password_hash = models.CharField(max_length=128)
+    token_hash    = models.CharField(max_length=64, unique=True)
+    dibuat        = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-dibuat']
+
+    def __str__(self):
+        return f'{self.email} {self.dibuat:%Y-%m-%d %H:%M}'
+
+    @classmethod
+    def bersihkan_lama(cls):
+        return cls.objects.filter(dibuat__lt=timezone.now() - timedelta(hours=cls.BERLAKU_JAM * 2)).delete()[0]

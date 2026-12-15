@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
 from django.shortcuts import redirect, render
-from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.hashers import check_password
 
 from directory import log_aktivitas as log
 from directory.meta_events import gabung_akun_bayangan
@@ -37,73 +37,6 @@ def _sandi_valid(request, password, password2):
         messages.error(request, 'Kedua kata sandi tidak sama. Ketik ulang dengan teliti.')
         return False
     return True
-
-
-def register(request):
-    if get_session_member(request):
-        return redirect('profile')
-
-    if request.method == 'POST':
-        email = request.POST.get('email', '').strip().lower()
-        display_name = request.POST.get('display_name', '').strip()[:200]
-        password = request.POST.get('password', '')
-        password2 = request.POST.get('password2', '')
-
-        ctx = {'email': email, 'display_name': display_name}
-        has_error = False
-
-        if not display_name:
-            messages.error(request, 'Nama lengkap belum diisi.')
-            has_error = True
-        if not email:
-            messages.error(request, 'Email belum diisi.')
-            has_error = True
-        if not _sandi_valid(request, password, password2):
-            has_error = True
-        shadow = None
-        if email:
-            try:
-                existing = Member.objects.get(email=email)
-                if existing.auth_method == Member.AUTH_IMPORT:
-                    shadow = existing
-                else:
-                    messages.error(request, 'Email ini sudah punya akun. Masuk dengan email tersebut.')
-                    has_error = True
-            except Member.DoesNotExist:
-                pass
-
-        if has_error:
-            return render(request, 'directory/register.html', ctx)
-
-        if shadow:
-            shadow.display_name = display_name
-            shadow.password_hash = make_password(password)
-            shadow.auth_method = Member.AUTH_EMAIL
-            shadow.save(update_fields=['display_name', 'password_hash', 'auth_method'])
-            log.catat(log.ANGGOTA, 'Mendaftar dan mengklaim akun hasil impor', shadow, shadow)
-            masuk_sesi(request, shadow)
-            riwayat_count = shadow.riwayat_kegiatan.filter(
-                status='terverifikasi'
-            ).count()
-            msg = 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.'
-            if riwayat_count:
-                msg += f' {riwayat_count} riwayat kegiatanmu yang lama sudah tersambung ke akun ini.'
-            messages.success(request, msg)
-            return redirect('profile')
-
-        member = Member.objects.create(
-            email=email,
-            display_name=display_name,
-            password_hash=make_password(password),
-            auth_method=Member.AUTH_EMAIL,
-            wiki_verified=False,
-        )
-        log.catat(log.ANGGOTA, 'Mendaftar akun baru', member, member)
-        masuk_sesi(request, member)
-        messages.success(request, 'Akunmu sudah jadi. Selamat datang di Direktori Sukarelawan WMID.')
-        return redirect('profile')
-
-    return render(request, 'directory/register.html', {})
 
 
 _MAX_ATTEMPTS    = 10

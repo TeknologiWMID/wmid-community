@@ -1,0 +1,27 @@
+{% extends "directory/base.html" %}
+{% block title %}Periksa email · Direktori Sukarelawan WMID{% endblock %}
+{% block head %}{% include "directory/_auth_style.html" %}{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-box">
+    <div class="auth-head">
+      <h1>Periksa emailmu</h1>
+      <p>Kami mengirim tautan verifikasi ke <strong>{{ email }}</strong>. Klik tautan itu untuk menyelesaikan pendaftaran.</p>
+    </div>
+
+    <div class="auth-panel">
+      <div class="note" style="margin-bottom:var(--s-5)">
+        <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+        <p>Akunmu baru dibuat setelah tautan diklik. Tautannya berlaku {{ jam }} jam. Tidak ada di kotak masuk? Periksa folder spam atau promosi.</p>
+      </div>
+      <form method="post" action="{% url 'daftar_kirim_ulang' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Kirim ulang email verifikasi</button>
+      </form>
+    </div>
+
+    <p class="auth-footer">Salah menulis email? <a href="{% url 'register' %}">Daftar lagi</a></p>
+  </div>
+</div>
+{% endblock %}

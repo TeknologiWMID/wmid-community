@@ -1,0 +1,15 @@
+{% autoescape off %}Halo {{ nama }},
+
+Terima kasih sudah mendaftar di situs Sukarelawan Wikimedia Indonesia. Buka tautan ini untuk memverifikasi emailmu dan menyelesaikan pendaftaran:
+
+{{ tautan }}
+
+Tautan berlaku {{ jam }} jam. Akunmu baru dibuat setelah tautan ini dibuka.
+
+Kalau kamu tidak merasa mendaftar, abaikan email ini. Tidak ada akun yang dibuat.
+
+Salam,
+Wikimedia Indonesia
+
+Email ini dikirim otomatis. Jangan dibalas.
+{% endautoescape %}

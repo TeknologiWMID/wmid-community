@@ -19,7 +19,7 @@ def _langsung(fungsi):
 
 
 @override_settings(EMAIL_AKTIF=True)
-@mock.patch('directory.views.sandi._jalankan_latar', _langsung)
+@mock.patch('directory.surel._jalankan_latar', _langsung)
 class LupaSandiTest(TestCase):
     def setUp(self):
         self.anggota = buat_anggota('Sari', email='sari@contoh.org', password_hash=make_password('sandilama1'))

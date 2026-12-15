@@ -1,4 +1,5 @@
-from .auth import email_login, logout, oauth_callback, oauth_login, register
+from .auth import email_login, logout, oauth_callback, oauth_login
+from .pendaftaran import daftar_cek_email, daftar_kirim_ulang, daftar_verifikasi, register
 from .sandi import lupa_sandi, reset_sandi
 from .profile import index, profile, profile_edit, resync, riwayat_catat, riwayat_cancel
 from .admin import (

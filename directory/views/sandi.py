@@ -1,59 +1,31 @@
 """Lupa kata sandi: tautan atur ulang lewat email, berlaku 1 jam dan sekali pakai."""
-import hashlib
-import logging
-import secrets
-import threading
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password
-from django.core.mail import send_mail
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
 from directory import log_aktivitas as log
+from directory import surel
 from directory.models import Member, TokenResetSandi
 from .auth import _get_client_ip, _ip_valid, _sandi_valid
 from .utils import get_session_member
-
-logger = logging.getLogger(__name__)
-
-MAKS_PERMINTAAN_PER_JAM = 3
 
 _PESAN_TERKIRIM = ('Kalau email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim ke sana. '
                    'Periksa kotak masuk dan folder spam. Tautannya berlaku 1 jam.')
 _TAUTAN_TIDAK_BERLAKU = 'Tautan ini sudah tidak berlaku. Minta tautan baru di bawah.'
 
 
-def _hash_token(token):
-    return hashlib.sha256(token.encode()).hexdigest()
-
-
-def _jalankan_latar(fungsi):
-    """Kirim email di belakang supaya waktu jawaban sama untuk email terdaftar maupun tidak."""
-    threading.Thread(target=fungsi, daemon=True).start()
-
-
 def _kirim_email(member, tautan):
-    subjek = 'Atur ulang kata sandi Sukarelawan Wikimedia Indonesia'
-    isi = render_to_string('directory/email/reset_sandi.txt', {
-        'nama': member.display_name or member.email,
-        'tautan': tautan,
-        'menit': TokenResetSandi.BERLAKU_MENIT,
-    })
-
-    def kirim():
-        try:
-            send_mail(subjek, isi, None, [member.email])
-        except Exception:
-            logger.exception('Gagal mengirim email atur ulang kata sandi ke anggota %s', member.pk)
-
-    _jalankan_latar(kirim)
+    surel.kirim('Atur ulang kata sandi Sukarelawan Wikimedia Indonesia', 'directory/email/reset_sandi.txt',
+                {'nama': member.display_name or member.email, 'tautan': tautan,
+                 'menit': TokenResetSandi.BERLAKU_MENIT},
+                member.email)
 
 
 def _pastikan_email_aktif():
@@ -74,13 +46,13 @@ def lupa_sandi(request):
 
         if member:
             sejam_lalu = timezone.now() - timedelta(hours=1)
-            if member.token_reset_sandi.filter(dibuat__gte=sejam_lalu).count() >= MAKS_PERMINTAAN_PER_JAM:
+            if member.token_reset_sandi.filter(dibuat__gte=sejam_lalu).count() >= surel.MAKS_PERMINTAAN_PER_JAM:
                 log.catat(log.KEAMANAN, f'Permintaan atur ulang kata sandi untuk {email} ditolak: '
-                                        f'lebih dari {MAKS_PERMINTAAN_PER_JAM} kali dalam 1 jam',
+                                        f'lebih dari {surel.MAKS_PERMINTAAN_PER_JAM} kali dalam 1 jam',
                           objek=member, ip=_ip_valid(_get_client_ip(request)))
             else:
-                token = secrets.token_urlsafe(32)
-                TokenResetSandi.objects.create(member=member, token_hash=_hash_token(token))
+                token, token_hash = surel.buat_token()
+                TokenResetSandi.objects.create(member=member, token_hash=token_hash)
                 tautan = request.build_absolute_uri(reverse('reset_sandi', args=[token]))
                 _kirim_email(member, tautan)
                 log.catat(log.ANGGOTA, 'Meminta tautan atur ulang kata sandi', objek=member,
@@ -96,7 +68,7 @@ def lupa_sandi(request):
 def _token_berlaku(token):
     batas = timezone.now() - timedelta(minutes=TokenResetSandi.BERLAKU_MENIT)
     return (TokenResetSandi.objects.select_related('member')
-            .filter(token_hash=_hash_token(token), dipakai__isnull=True, dibuat__gte=batas)
+            .filter(token_hash=surel.hash_token(token), dipakai__isnull=True, dibuat__gte=batas)
             .first())
 
 

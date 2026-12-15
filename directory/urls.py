@@ -4,6 +4,9 @@ from directory import views
 urlpatterns = [
     path('', views.index, name='index'),
     path('daftar/', views.register, name='register'),
+    path('daftar/cek-email/', views.daftar_cek_email, name='daftar_cek_email'),
+    path('daftar/kirim-ulang/', views.daftar_kirim_ulang, name='daftar_kirim_ulang'),
+    path('daftar/verifikasi/<str:token>/', views.daftar_verifikasi, name='daftar_verifikasi'),
     path('masuk/', views.email_login, name='email_login'),
     path('lupa-sandi/', views.lupa_sandi, name='lupa_sandi'),
     path('lupa-sandi/<str:token>/', views.reset_sandi, name='reset_sandi'),
