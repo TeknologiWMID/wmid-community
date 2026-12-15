@@ -1,6 +1,8 @@
+import re
 from datetime import datetime
 from unittest import mock
 
+from django.core import mail
 from django.utils import timezone
 
 from directory.models import Kegiatan, Member
@@ -41,3 +43,13 @@ def respons_json(data):
     resp.json.return_value = data
     resp.raise_for_status.return_value = None
     return resp
+
+
+def kode_dari_email():
+    return re.search(r'^(\d{6})$', mail.outbox[-1].body, re.M).group(1)
+
+
+def masuk_lewat_kode(client, email, password, **data):
+    """Masuk dengan kata sandi lalu kode dari email (butuh EMAIL_AKTIF dan pengiriman langsung)."""
+    client.post('/masuk/', {'email': email, 'password': password})
+    return client.post('/masuk/kode/', {'kode': kode_dari_email(), **data})

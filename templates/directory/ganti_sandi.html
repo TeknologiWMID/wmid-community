@@ -1,0 +1,60 @@
+{% extends "directory/base.html" %}
+{% block title %}Ganti kata sandi · Direktori Sukarelawan WMID{% endblock %}
+
+{% block head %}
+<style>
+  .sandi-card { max-width: 480px; }
+  .sandi-card .btn-primary { margin-top: var(--s-2); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-content">
+  <a href="{% url 'profile_edit' %}" class="breadcrumb"><svg class="ico" aria-hidden="true"><use href="#i-kiri"/></svg>Kembali ke ubah profil</a>
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Ganti kata sandi</h1>
+      <p class="page-sub">Setelah diganti, perangkat lain yang masih masuk ke akunmu akan dikeluarkan.</p>
+    </div>
+  </div>
+
+  <section class="card sandi-card">
+    <form method="post" action="{% url 'ganti_sandi' %}">
+      {% csrf_token %}
+      <input type="email" name="email" value="{{ member.email }}" autocomplete="username" hidden>
+      <div class="form-field">
+        <label class="form-label" for="sandi_lama">Kata sandi sekarang</label>
+        <div class="pw-wrap">
+          <input type="password" id="sandi_lama" name="sandi_lama" autocomplete="current-password" required autofocus>
+          <button type="button" class="pw-toggle" data-pw="sandi_lama" aria-label="Tampilkan kata sandi" aria-pressed="false">
+            <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="password">Kata sandi baru</label>
+        <div class="pw-wrap">
+          <input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="pw-hint" required>
+          <button type="button" class="pw-toggle" data-pw="password" aria-label="Tampilkan kata sandi" aria-pressed="false">
+            <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
+          </button>
+        </div>
+        <p class="form-hint" id="pw-hint">Minimal 8 karakter.</p>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="password2">Ketik ulang kata sandi baru</label>
+        <div class="pw-wrap">
+          <input type="password" id="password2" name="password2" autocomplete="new-password" required>
+          <button type="button" class="pw-toggle" data-pw="password2" aria-label="Tampilkan kata sandi" aria-pressed="false">
+            <svg class="ico" aria-hidden="true"><use href="#i-mata"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="save-bar" style="display:flex;gap:var(--s-2);flex-wrap:wrap">
+        <button type="submit" class="btn btn-primary">Simpan kata sandi</button>
+        <a href="{% url 'profile_edit' %}" class="btn btn-secondary" style="margin-top:var(--s-2)">Batal</a>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -160,6 +160,16 @@
         {% endif %}
       </section>
 
+      <section class="card">
+        <h2>Keamanan akun</h2>
+        <table class="kv-table wiki-table" style="margin-top:var(--s-3)">
+          <tbody>
+            <tr><th scope="row">Email masuk</th><td>{{ member.email }}</td></tr>
+            <tr><th scope="row">Kata sandi</th><td><a href="{% url 'ganti_sandi' %}">Ganti kata sandi</a></td></tr>
+          </tbody>
+        </table>
+      </section>
+
       <section class="card" id="komunitas">
         <h2>Komunitasmu</h2>
         <p class="meta" style="margin-top:4px">Permintaan gabung dan keluar diperiksa pengurus dulu.</p>

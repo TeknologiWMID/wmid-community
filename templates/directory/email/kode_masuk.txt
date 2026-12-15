@@ -1,0 +1,15 @@
+{% autoescape off %}Halo {{ nama }},
+
+Kode masukmu di situs Sukarelawan Wikimedia Indonesia:
+
+{{ kode }}
+
+Kode berlaku {{ menit }} menit. Jangan berikan kode ini kepada siapa pun, termasuk yang mengaku staf Wikimedia Indonesia.
+
+Kalau kamu tidak sedang mencoba masuk, berarti ada orang lain yang tahu kata sandimu. Abaikan kode ini, lalu segera ganti kata sandi: masuk ke situs, buka Profil, Ubah profil, lalu Ganti kata sandi.
+
+Salam,
+Wikimedia Indonesia
+
+Email ini dikirim otomatis. Jangan dibalas.
+{% endautoescape %}

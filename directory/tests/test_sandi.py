@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from directory.models import LogAktivitas, Member, TokenResetSandi
 
-from .utils import buat_anggota
+from .utils import buat_anggota, masuk_lewat_kode
 
 
 def _langsung(fungsi):
@@ -67,8 +67,7 @@ class LupaSandiTest(TestCase):
         self.assertContains(resp, 'Kata sandi sudah diganti')
         self.anggota.refresh_from_db()
         self.assertTrue(check_password('sandibaru1', self.anggota.password_hash))
-        self.assertTrue(self.client.post('/masuk/', {'email': 'sari@contoh.org', 'password': 'sandibaru1'})
-                        .url.endswith('/profil/'))
+        self.assertTrue(masuk_lewat_kode(self.client, 'sari@contoh.org', 'sandibaru1').url.endswith('/profil/'))
 
     def test_tautan_sekali_pakai_dan_tautan_lain_ikut_hangus(self):
         self.minta()
@@ -104,7 +103,7 @@ class LupaSandiTest(TestCase):
 
     def test_sesi_lain_keluar_setelah_sandi_diganti(self):
         lain = Client()
-        lain.post('/masuk/', {'email': 'sari@contoh.org', 'password': 'sandilama1'})
+        masuk_lewat_kode(lain, 'sari@contoh.org', 'sandilama1')
         self.assertEqual(lain.get('/profil/').status_code, 200)
         self.minta()
         self.client.post(f'/lupa-sandi/{self.token_dari_email()}/',
@@ -160,3 +159,67 @@ class BersihkanTokenTest(TestCase):
         TokenResetSandi.objects.create(member=anggota, token_hash='b' * 64)
         self.assertEqual(TokenResetSandi.bersihkan_lama(), 1)
         self.assertEqual(TokenResetSandi.objects.count(), 1)
+
+
+class GantiSandiTest(TestCase):
+    def setUp(self):
+        self.anggota = buat_anggota('Sari', email='sari@contoh.org', password_hash=make_password('sandilama1'))
+        self.client.post('/masuk/', {'email': 'sari@contoh.org', 'password': 'sandilama1'})
+
+    def ganti(self, lama='sandilama1', baru='sandibaru1', ulang=None, **kwargs):
+        return self.client.post('/profil/kata-sandi/', {'sandi_lama': lama, 'password': baru,
+                                                        'password2': ulang or baru}, follow=True, **kwargs)
+
+    def test_menu_ada_di_ubah_profil(self):
+        self.assertContains(self.client.get('/profil/edit/'), '/profil/kata-sandi/')
+
+    def test_ganti_sandi_tetap_masuk_dan_sesi_lain_keluar(self):
+        lain = Client()
+        lain.post('/masuk/', {'email': 'sari@contoh.org', 'password': 'sandilama1'})
+        resp = self.ganti()
+        self.assertContains(resp, 'Kata sandi sudah diganti')
+        self.anggota.refresh_from_db()
+        self.assertTrue(check_password('sandibaru1', self.anggota.password_hash))
+        self.assertEqual(self.client.get('/profil/').status_code, 200)
+        self.assertEqual(lain.get('/profil/').status_code, 302)
+        self.assertTrue(LogAktivitas.objects.filter(pesan='Mengganti kata sandi').exists())
+
+    def test_sandi_lama_salah_ditolak(self):
+        resp = self.ganti(lama='salahsekali')
+        self.assertContains(resp, 'Kata sandi lama tidak cocok')
+        self.anggota.refresh_from_db()
+        self.assertTrue(check_password('sandilama1', self.anggota.password_hash))
+
+    def test_sandi_lama_salah_lima_kali_terkunci(self):
+        for _ in range(5):
+            self.ganti(lama='salahsekali')
+        resp = self.ganti()
+        self.assertContains(resp, 'Tunggu 15 menit')
+        self.anggota.refresh_from_db()
+        self.assertTrue(check_password('sandilama1', self.anggota.password_hash))
+
+    def test_sandi_baru_divalidasi(self):
+        self.assertContains(self.ganti(baru='pendek'), 'terlalu pendek')
+        self.assertContains(self.ganti(ulang='beda12345'), 'tidak sama')
+
+    def test_tautan_atur_ulang_yang_belum_dipakai_hangus(self):
+        TokenResetSandi.objects.create(member=self.anggota, token_hash='a' * 64)
+        self.ganti()
+        self.assertIsNotNone(TokenResetSandi.objects.get().dipakai)
+
+    def test_belum_masuk_diarahkan_ke_halaman_masuk(self):
+        self.client.get('/logout/')
+        self.assertRedirects(self.client.get('/profil/kata-sandi/'), '/masuk/')
+
+
+@override_settings(EMAIL_AKTIF=True)
+@mock.patch('directory.surel._jalankan_latar', _langsung)
+class GantiSandiPerangkatTest(TestCase):
+    def test_perangkat_ini_tetap_diingat_setelah_ganti_sandi(self):
+        buat_anggota('Sari', email='sari@contoh.org', password_hash=make_password('sandilama1'))
+        masuk_lewat_kode(self.client, 'sari@contoh.org', 'sandilama1', ingat='1')
+        self.client.post('/profil/kata-sandi/', {'sandi_lama': 'sandilama1', 'password': 'sandibaru1',
+                                                 'password2': 'sandibaru1'})
+        self.client.get('/logout/')
+        resp = self.client.post('/masuk/', {'email': 'sari@contoh.org', 'password': 'sandibaru1'})
+        self.assertRedirects(resp, '/profil/', fetch_redirect_response=False)

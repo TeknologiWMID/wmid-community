@@ -592,7 +592,7 @@
 
     <nav class="nav-links" aria-label="Navigasi utama">
       {% if member %}
-        <a href="{% url 'profile' %}" class="{% if un == 'profile' or un == 'profile_edit' or un == 'riwayat_catat' %}is-active{% endif %}">Profil</a>
+        <a href="{% url 'profile' %}" class="{% if un == 'profile' or un == 'profile_edit' or un == 'ganti_sandi' or un == 'riwayat_catat' %}is-active{% endif %}">Profil</a>
         <a href="{% url 'komunitas_list' %}" class="{% if 'komunitas' in un and 'admin' not in un %}is-active{% endif %}">Komunitas</a>
         <a href="{% url 'kegiatan_list' %}" class="{% if 'kegiatan' in un and 'admin' not in un %}is-active{% endif %}">Kegiatan</a>
         {% if member.is_admin %}
@@ -637,7 +637,7 @@
 
 {% if member %}
 <nav class="bottomnav" aria-label="Navigasi utama">
-  <a href="{% url 'profile' %}" class="{% if un == 'profile' or un == 'profile_edit' or un == 'riwayat_catat' %}is-active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-profil"/></svg>Profil</a>
+  <a href="{% url 'profile' %}" class="{% if un == 'profile' or un == 'profile_edit' or un == 'ganti_sandi' or un == 'riwayat_catat' %}is-active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-profil"/></svg>Profil</a>
   <a href="{% url 'komunitas_list' %}" class="{% if 'komunitas' in un and 'admin' not in un %}is-active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-komunitas"/></svg>Komunitas</a>
   <a href="{% url 'kegiatan_list' %}" class="{% if 'kegiatan' in un and 'admin' not in un %}is-active{% endif %}"><svg class="ico" aria-hidden="true"><use href="#i-kegiatan"/></svg>Kegiatan</a>
   {% if member.is_admin %}

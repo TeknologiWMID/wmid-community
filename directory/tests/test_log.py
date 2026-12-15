@@ -85,8 +85,8 @@ class LogLoginTest(TestCase):
         self.assertFalse(LogAktivitas.objects.exists())
 
     def test_blokir_dicatat_sekali(self):
-        for _ in range(13):
-            self.client.post('/masuk/', {'email': 'x@contoh.org', 'password': 'salah'}, REMOTE_ADDR='10.9.9.9')
+        for i in range(13):
+            self.client.post('/masuk/', {'email': f'x{i}@contoh.org', 'password': 'salah'}, REMOTE_ADDR='10.9.9.9')
         pesan = list(LogAktivitas.objects.values_list('pesan', flat=True))
         self.assertEqual(sum('diblokir' in p for p in pesan), 1)
         self.assertEqual(sum('tidak terdaftar' in p for p in pesan), 10)

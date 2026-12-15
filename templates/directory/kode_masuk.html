@@ -1,0 +1,43 @@
+{% extends "directory/base.html" %}
+{% block title %}Kode masuk · Direktori Sukarelawan WMID{% endblock %}
+{% block head %}{% include "directory/_auth_style.html" %}
+<style>
+  .kode-input { font-size: var(--t-28); letter-spacing: .4em; text-align: center; font-variant-numeric: tabular-nums; }
+  .ingat { display:flex; gap: var(--s-3); align-items:center; min-height: var(--tap); font-size: var(--t-14); cursor: pointer; }
+  .kirim-ulang { margin-top: var(--s-5); text-align: center; font-size: var(--t-14); color: var(--ink-2); }
+  .kirim-ulang button { background: none; border: 0; padding: 0; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-box">
+    <div class="auth-head">
+      <h1>Masukkan kode masuk</h1>
+      <p>Kami mengirim kode 6 angka ke <strong>{{ email }}</strong>. Kodenya berlaku 10 menit.</p>
+    </div>
+
+    <div class="auth-panel">
+      <form method="post" action="{% url 'kode_masuk' %}">
+        {% csrf_token %}
+        <div class="form-field">
+          <label class="form-label" for="kode">Kode masuk</label>
+          <input type="text" id="kode" name="kode" class="kode-input" inputmode="numeric" pattern="[0-9 ]*"
+                 maxlength="7" autocomplete="one-time-code" required autofocus>
+        </div>
+        <label class="ingat">
+          <input type="checkbox" name="ingat" value="1" checked>
+          Ingat perangkat ini selama {{ ingat_hari }} hari
+        </label>
+        <button type="submit" class="btn btn-primary">Masuk</button>
+      </form>
+      <form method="post" action="{% url 'kode_masuk_kirim_ulang' %}" class="kirim-ulang">
+        {% csrf_token %}
+        Kode tidak sampai? Periksa folder spam, atau <button type="submit">kirim kode baru</button>.
+      </form>
+    </div>
+
+    <p class="auth-footer">Jangan centang "Ingat perangkat" di komputer umum atau milik orang lain.</p>
+  </div>
+</div>
+{% endblock %}

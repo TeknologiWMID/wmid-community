@@ -1,3 +1,5 @@
+import ipaddress
+
 from django.urls import reverse
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -5,7 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from directory.models import Member
 
 
-def _sidik_sandi(member):
+def sidik_sandi(member):
     """Berubah setiap kata sandi diganti, sehingga sesi yang dibuka dengan sandi lama tidak berlaku lagi."""
     return salted_hmac('directory.sesi', member.password_hash).hexdigest()
 
@@ -13,7 +15,20 @@ def _sidik_sandi(member):
 def masuk_sesi(request, member):
     request.session.cycle_key()
     request.session['member_id'] = member.pk
-    request.session['sidik_sandi'] = _sidik_sandi(member)
+    request.session['sidik_sandi'] = sidik_sandi(member)
+
+
+def ip_klien(request):
+    """Alamat IP pengunjung, atau None bila tidak terbaca.
+
+    Situs berjalan di belakang reverse proxy yang menambahkan IP pengunjung di akhir X-Forwarded-For.
+    Entri sebelumnya bisa diisi sembarang oleh pengunjung, jadi yang dipakai hanya entri terakhir."""
+    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    ip = forwarded.split(',')[-1].strip() if forwarded else request.META.get('REMOTE_ADDR', '')
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None
 
 
 def get_session_member(request):
@@ -28,8 +43,8 @@ def get_session_member(request):
     sidik = request.session.get('sidik_sandi')
     if sidik is None:
         # Sesi yang dibuka sebelum sidik dicatat: catat sekarang supaya tidak semua orang keluar saat rilis
-        request.session['sidik_sandi'] = _sidik_sandi(member)
-    elif not constant_time_compare(sidik, _sidik_sandi(member)):
+        request.session['sidik_sandi'] = sidik_sandi(member)
+    elif not constant_time_compare(sidik, sidik_sandi(member)):
         request.session.flush()
         return None
     return member

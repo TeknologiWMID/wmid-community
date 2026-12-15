@@ -91,6 +91,15 @@ DASHBOARD_API_BASE_URL = os.environ.get('DASHBOARD_API_BASE_URL', 'https://dashb
 # oleh `manage.py kosongkan_kegiatan`. Kosong = semua kegiatan.
 KEGIATAN_MULAI = date.fromisoformat(os.environ['KEGIATAN_MULAI']) if os.environ.get('KEGIATAN_MULAI') else None
 
+# Cache di database supaya batas percobaan masuk dihitung sama oleh semua worker gunicorn.
+# Tabelnya dibuat oleh `createcachetable` di entrypoint.sh.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    }
+}
+
 # Email keluar (SMTP). Fitur yang mengirim email (lupa kata sandi) mati selama EMAIL_HOST kosong.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))

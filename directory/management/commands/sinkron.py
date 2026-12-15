@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from directory import log_aktivitas as log
 from directory import sinkron
-from directory.models import PendaftaranTertunda, TokenResetSandi
+from directory.models import KodeMasuk, PendaftaranTertunda, TokenResetSandi
 
 # Urutan penting: kegiatan merujuk slug komunitas, peserta Meta merujuk kegiatan
 LANGKAH = {
@@ -67,8 +67,9 @@ class Command(BaseCommand):
                 ringkasan.append(f'{nama} ({ringkas})')
             self.stdout.flush()
         log.catat(log.SINKRON, f'Sinkron otomatis: {"; ".join(ringkasan)}')
-        # Sinkron berjalan harian, jadi pembersihan log, tautan atur ulang sandi, dan pendaftaran
-        # yang tidak pernah diverifikasi ikut di sini
+        # Sinkron berjalan harian, jadi pembersihan log, tautan atur ulang sandi, kode masuk, dan
+        # pendaftaran yang tidak pernah diverifikasi ikut di sini
         log.bersihkan_log_lama()
         TokenResetSandi.bersihkan_lama()
         PendaftaranTertunda.bersihkan_lama()
+        KodeMasuk.bersihkan_lama()

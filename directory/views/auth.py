@@ -1,4 +1,3 @@
-import ipaddress
 import logging
 import secrets
 from datetime import datetime, timezone as dt_timezone
@@ -18,7 +17,8 @@ from directory.wikimedia import (
     fetch_profile,
     sync_contributions,
 )
-from .utils import get_session_member, masuk_sesi, store_sync_result
+from .kode_masuk import mulai as mulai_kode_masuk
+from .utils import get_session_member, ip_klien, masuk_sesi, store_sync_result
 
 
 logger = logging.getLogger(__name__)
@@ -39,31 +39,18 @@ def _sandi_valid(request, password, password2):
     return True
 
 
-_MAX_ATTEMPTS    = 10
-_LOCKOUT_SECONDS = 60  # 1 menit
-
-
-def _login_cache_key(ip):
-    return f'login_attempts:{ip}'
-
-
-def _get_client_ip(request):
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '0.0.0.0')
-
-
-def _ip_valid(ip):
-    """IP untuk log, atau None bila header berisi nilai yang bukan alamat IP."""
-    try:
-        return str(ipaddress.ip_address(ip))
-    except ValueError:
-        return None
+# Batas percobaan masuk yang gagal: per IP dan per email, supaya tebakan dari banyak IP tetap tertahan
+_GAGAL_IP    = (10, 60)        # 10 kali, terkunci 1 menit
+_GAGAL_EMAIL = (10, 15 * 60)   # 10 kali, terkunci 15 menit
 
 
 def _render_login(request, email=''):
     return render(request, 'directory/login.html', {'email': email, 'email_aktif': settings.EMAIL_AKTIF})
+
+
+def _catat_gagal(kunci_ip, kunci_email):
+    for kunci, (_, detik) in ((kunci_ip, _GAGAL_IP), (kunci_email, _GAGAL_EMAIL)):
+        cache.set(kunci, cache.get(kunci, 0) + 1, detik)
 
 
 def email_login(request):
@@ -71,40 +58,36 @@ def email_login(request):
         return redirect('profile')
 
     if request.method == 'POST':
-        ip = _get_client_ip(request)
-        cache_key = _login_cache_key(ip)
-        attempts = cache.get(cache_key, 0)
-
-        if attempts >= _MAX_ATTEMPTS:
-            # Dicatat sekali saat batas tercapai, bukan setiap percobaan yang ditolak
-            if attempts == _MAX_ATTEMPTS:
-                cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
-                log.catat(log.KEAMANAN, f'Login diblokir sementara setelah {_MAX_ATTEMPTS} percobaan gagal',
-                          ip=_ip_valid(ip))
-            messages.error(request, 'Terlalu banyak percobaan masuk. Tunggu 1 menit, lalu coba lagi.')
-            return _render_login(request)
-
+        ip = ip_klien(request)
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
+        kunci_ip = f'login_gagal:ip:{ip or "-"}'
+        kunci_email = f'login_gagal:email:{email}'
 
-        try:
-            member = Member.objects.get(email=email, auth_method=Member.AUTH_EMAIL)
-        except Member.DoesNotExist:
-            cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
-            log.catat(log.KEAMANAN, f'Login gagal: email {email or "(kosong)"} tidak terdaftar', ip=_ip_valid(ip))
+        if cache.get(kunci_ip, 0) >= _GAGAL_IP[0]:
+            messages.error(request, 'Terlalu banyak percobaan masuk. Tunggu 1 menit, lalu coba lagi.')
+            return _render_login(request, email)
+        if cache.get(kunci_email, 0) >= _GAGAL_EMAIL[0]:
+            messages.error(request, 'Terlalu banyak percobaan masuk untuk email ini. Tunggu 15 menit, '
+                                    'atau atur ulang kata sandi.')
+            return _render_login(request, email)
+
+        member = Member.objects.filter(email=email, auth_method=Member.AUTH_EMAIL).first() if email else None
+        if not member or not check_password(password, member.password_hash):
+            _catat_gagal(kunci_ip, kunci_email)
+            if member:
+                log.catat(log.KEAMANAN, f'Login gagal: kata sandi salah untuk {email}', objek=member, ip=ip)
+            else:
+                log.catat(log.KEAMANAN, f'Login gagal: email {email or "(kosong)"} tidak terdaftar', ip=ip)
+            for kunci, (batas, _), sasaran in ((kunci_ip, _GAGAL_IP, 'IP ini'), (kunci_email, _GAGAL_EMAIL, email)):
+                if cache.get(kunci, 0) == batas:
+                    log.catat(log.KEAMANAN, f'Login untuk {sasaran} diblokir sementara setelah {batas} '
+                                            'percobaan gagal', ip=ip)
             messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
             return _render_login(request, email)
 
-        if not check_password(password, member.password_hash):
-            cache.set(cache_key, attempts + 1, _LOCKOUT_SECONDS)
-            log.catat(log.KEAMANAN, f'Login gagal: kata sandi salah untuk {email}', objek=member, ip=_ip_valid(ip))
-            messages.error(request, 'Email atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.')
-            return _render_login(request, email)
-
-        cache.delete(cache_key)
-        masuk_sesi(request, member)
-        messages.success(request, f'Selamat datang kembali, {member.display_name or email}.')
-        return redirect('profile')
+        cache.delete_many([kunci_ip, kunci_email])
+        return mulai_kode_masuk(request, member)
 
     return _render_login(request)
 

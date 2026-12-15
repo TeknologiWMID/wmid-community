@@ -512,3 +512,26 @@ class PendaftaranTertunda(models.Model):
     @classmethod
     def bersihkan_lama(cls):
         return cls.objects.filter(dibuat__lt=timezone.now() - timedelta(hours=cls.BERLAKU_JAM * 2)).delete()[0]
+
+
+class KodeMasuk(models.Model):
+    """Kode 6 angka yang dikirim ke email setelah kata sandi benar. Yang disimpan hanya hash-nya;
+    berlaku 10 menit, sekali pakai, dan hangus setelah 5 kali salah."""
+    BERLAKU_MENIT = 10
+    MAKS_SALAH = 5
+
+    member    = models.ForeignKey('Member', on_delete=models.CASCADE, related_name='kode_masuk')
+    kode_hash = models.CharField(max_length=64)
+    dibuat    = models.DateTimeField(auto_now_add=True, db_index=True)
+    salah     = models.PositiveSmallIntegerField(default=0)
+    dipakai   = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-dibuat']
+
+    def __str__(self):
+        return f'{self.member} {self.dibuat:%Y-%m-%d %H:%M}'
+
+    @classmethod
+    def bersihkan_lama(cls):
+        return cls.objects.filter(dibuat__lt=timezone.now() - timedelta(days=1)).delete()[0]

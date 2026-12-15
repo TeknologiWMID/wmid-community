@@ -13,8 +13,8 @@ from django.views.decorators.http import require_POST
 from directory import log_aktivitas as log
 from directory import surel
 from directory.models import Member, PendaftaranTertunda
-from .auth import _get_client_ip, _ip_valid, _sandi_valid
-from .utils import get_session_member, masuk_sesi
+from .auth import _sandi_valid
+from .utils import get_session_member, ip_klien, masuk_sesi
 
 _TERLALU_SERING = ('Email verifikasi sudah dikirim beberapa kali dalam 1 jam terakhir. '
                    'Periksa kotak masuk dan folder spam, atau coba lagi nanti.')
@@ -98,7 +98,7 @@ def register(request):
         if _terlalu_sering(email):
             log.catat(log.KEAMANAN, f'Pendaftaran dengan email {email} ditolak: lebih dari '
                                     f'{surel.MAKS_PERMINTAAN_PER_JAM} email verifikasi dalam 1 jam',
-                      ip=_ip_valid(_get_client_ip(request)))
+                      ip=ip_klien(request))
             messages.error(request, _TERLALU_SERING)
             return render(request, 'directory/register.html', {'email': email, 'display_name': display_name})
 
