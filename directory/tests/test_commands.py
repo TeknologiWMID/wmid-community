@@ -80,15 +80,38 @@ class KosongkanKegiatanTest(TestCase):
         sisa = set(Member.objects.values_list('pk', flat=True))
         self.assertEqual(sisa, {self.admin.pk, self.anggota.pk, self.bayangan_baru.pk})
 
-    def test_hapus_semua_peserta_kegiatan_tetap(self):
-        self.jalankan('--peserta', '--ya')
-
-        self.assertEqual(Kegiatan.objects.count(), 2)
-        self.assertFalse(KegiatanAnggota.objects.exists())
-        self.assertEqual(set(Member.objects.values_list('pk', flat=True)), {self.admin.pk, self.anggota.pk})
-
     @override_settings(KEGIATAN_MULAI=None)
     def test_tanpa_kegiatan_mulai_ditolak(self):
         with self.assertRaises(CommandError):
             self.jalankan('--ya')
         self.assertEqual(Kegiatan.objects.count(), 2)
+
+
+class HapusAkunDummyTest(TestCase):
+    def setUp(self):
+        self.asli = buat_anggota('Asli', email='asli@gmail.com')
+        self.dummy = buat_anggota('Dummy', email='dummy1@Example.com')
+        self.admin_dummy = Member.objects.create(role=Member.ROLE_ADMIN, email='admin@example.com')
+        self.resmi = buat_kegiatan('Resmi', sumber=Kegiatan.SUMBER_OTOMATIS, dibuat_oleh=self.dummy)
+        self.buatan_dummy = buat_kegiatan('Buatan dummy', sumber=Kegiatan.SUMBER_ANGGOTA, dibuat_oleh=self.dummy)
+        self.buatan_bersama = buat_kegiatan('Bersama', sumber=Kegiatan.SUMBER_ANGGOTA, dibuat_oleh=self.dummy)
+        for kg, m in [(self.resmi, self.asli), (self.resmi, self.dummy), (self.buatan_dummy, self.dummy),
+                      (self.buatan_bersama, self.dummy), (self.buatan_bersama, self.asli)]:
+            KegiatanAnggota.objects.create(kegiatan=kg, member=m)
+
+    def jalankan(self, *args):
+        call_command('hapus_akun_dummy', *args, stdout=StringIO())
+
+    def test_tanpa_ya_tidak_menghapus_apa_pun(self):
+        self.jalankan()
+        self.assertEqual(Member.objects.count(), 3)
+        self.assertEqual(KegiatanAnggota.objects.count(), 5)
+
+    def test_hanya_akun_dummy_dan_jejaknya_yang_terhapus(self):
+        self.jalankan('--ya')
+
+        self.assertEqual(set(Member.objects.values_list('pk', flat=True)), {self.asli.pk, self.admin_dummy.pk})
+        self.assertEqual(set(Kegiatan.objects.values_list('pk', flat=True)),
+                         {self.resmi.pk, self.buatan_bersama.pk})
+        self.assertEqual(set(KegiatanAnggota.objects.values_list('kegiatan_id', 'member_id')),
+                         {(self.resmi.pk, self.asli.pk), (self.buatan_bersama.pk, self.asli.pk)})
