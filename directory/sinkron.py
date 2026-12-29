@@ -196,7 +196,7 @@ def sinkron_semua_suntingan() -> dict:
     hasil = {'anggota': 0, 'gagal': 0}
     for i, member in enumerate(members):
         try:
-            sync_contributions(member)
+            sync_contributions(member, sabar=True)
             hasil['anggota'] += 1
         except (requests.RequestException, ValueError) as e:
             logger.warning('Sinkronisasi suntingan gagal untuk anggota %s: %s', member.pk, e)

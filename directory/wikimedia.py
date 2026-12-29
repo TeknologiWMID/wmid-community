@@ -18,6 +18,9 @@ META_API = 'https://meta.wikimedia.org/w/api.php'
 API_JEDA = 0.5
 COBA_ULANG = 3
 TUNGGU_MAKS = 60
+# Saat pengguna menunggu (tombol Sinkronkan, login Wikimedia) tidak ada coba ulang dan
+# wiki berikutnya tidak ditarik lagi setelah batas ini, supaya tidak melewati timeout gunicorn.
+BATAS_WAKTU_INTERAKTIF = 25
 
 _permintaan_terakhir = 0.0
 
@@ -30,10 +33,10 @@ def _lama_tunggu(resp, percobaan: int) -> float:
     return min(max(detik, 1), TUNGGU_MAKS)
 
 
-def _api_get(api_url: str, params: dict, timeout: int = 15) -> dict:
-    """GET ke Action API dengan jeda antar permintaan dan coba ulang saat 429."""
+def _api_get(api_url: str, params: dict, timeout: int = 15, coba_ulang: int = 0) -> dict:
+    """GET ke Action API dengan jeda antar permintaan; saat 429 coba lagi sampai coba_ulang kali."""
     global _permintaan_terakhir
-    for percobaan in range(COBA_ULANG + 1):
+    for percobaan in range(coba_ulang + 1):
         tunggu = _permintaan_terakhir + API_JEDA - time.monotonic()
         if tunggu > 0:
             time.sleep(tunggu)
@@ -44,7 +47,7 @@ def _api_get(api_url: str, params: dict, timeout: int = 15) -> dict:
             timeout=timeout,
         )
         _permintaan_terakhir = time.monotonic()
-        if resp.status_code != 429 or percobaan == COBA_ULANG:
+        if resp.status_code != 429 or percobaan == coba_ulang:
             resp.raise_for_status()
             return resp.json()
         time.sleep(_lama_tunggu(resp, percobaan))
@@ -98,7 +101,7 @@ def fetch_profile(access_token: str) -> dict:
     return resp.json()
 
 
-def fetch_user_wikis(username: str) -> tuple:
+def fetch_user_wikis(username: str, coba_ulang: int = 0) -> tuple:
     """
     Ambil daftar semua wiki tempat user terdaftar via CentralAuth globaluserinfo.
     Mengembalikan (wikis_with_edits, global_editcount) di mana:
@@ -111,7 +114,7 @@ def fetch_user_wikis(username: str) -> tuple:
         'meta': 'globaluserinfo',
         'guiuser': username,
         'guiprop': 'merged|editcount',
-    })
+    }, coba_ulang=coba_ulang)
     gui = data.get('query', {}).get('globaluserinfo', {})
     raw_merged = gui.get('merged', [])
     # editcount di level atas = total global edit count dari CentralAuth
@@ -130,7 +133,8 @@ def fetch_user_wikis(username: str) -> tuple:
     return wikis_with_edits[:MAX_WIKIS_TO_SYNC], global_editcount
 
 
-def fetch_contributions_from_url(api_url: str, username: str, limit: int = CONTRIBS_PER_WIKI) -> list:
+def fetch_contributions_from_url(api_url: str, username: str, limit: int = CONTRIBS_PER_WIKI,
+                                 coba_ulang: int = 0) -> list:
     """Ambil kontribusi dari satu wiki via URL API-nya (publik, tanpa auth)."""
     data = _api_get(api_url, {
         'action': 'query',
@@ -138,11 +142,11 @@ def fetch_contributions_from_url(api_url: str, username: str, limit: int = CONTR
         'ucuser': username,
         'uclimit': limit,
         'ucprop': 'title|timestamp|comment|sizediff',
-    })
+    }, coba_ulang=coba_ulang)
     return data.get('query', {}).get('usercontribs', [])
 
 
-def fetch_editcount_from_wiki(api_url: str, username: str) -> int:
+def fetch_editcount_from_wiki(api_url: str, username: str, coba_ulang: int = 0) -> int:
     """Tanya satu wiki berapa edit count user — untuk fallback saat globaluserinfo kosong."""
     try:
         data = _api_get(api_url, {
@@ -150,7 +154,7 @@ def fetch_editcount_from_wiki(api_url: str, username: str) -> int:
             'list': 'users',
             'ususers': username,
             'usprop': 'editcount',
-        }, timeout=10)
+        }, timeout=10, coba_ulang=coba_ulang)
         users = data.get('query', {}).get('users', [])
         return users[0].get('editcount', 0) if users else 0
     except Exception:
@@ -158,10 +162,13 @@ def fetch_editcount_from_wiki(api_url: str, username: str) -> int:
 
 
 
-def sync_contributions(member) -> dict:
+def sync_contributions(member, sabar: bool = False) -> dict:
     """
     Tarik kontribusi dari semua proyek Wikimedia tempat user punya suntingan.
     Jika CentralAuth tidak menemukan wiki manapun, fallback ke CONTRIB_PROJECT.
+    sabar=True untuk sinkron terjadwal: coba ulang saat 429 dan tanpa batas waktu.
+    Tanpa itu (pengguna sedang menunggu) 429 langsung dilempar dan penarikan dihentikan
+    setelah BATAS_WAKTU_INTERAKTIF detik.
     Mengembalikan dict: {'saved', 'wikis_found', 'wikis_synced', 'errors', 'fallback'}.
     """
     from directory.models import Contribution
@@ -170,7 +177,9 @@ def sync_contributions(member) -> dict:
     if not username:
         return {'saved': 0, 'wikis_found': 0, 'wikis_synced': 0, 'errors': [], 'fallback': False}
 
-    wikis, global_editcount = fetch_user_wikis(username)
+    coba_ulang = COBA_ULANG if sabar else 0
+    tenggat = None if sabar else time.monotonic() + BATAS_WAKTU_INTERAKTIF
+    wikis, global_editcount = fetch_user_wikis(username, coba_ulang)
 
     # Jika CentralAuth mengembalikan global editcount yang lebih akurat, update member
     if global_editcount > 0 and global_editcount != member.edit_count:
@@ -186,7 +195,7 @@ def sync_contributions(member) -> dict:
         fallback_used = True
         for host in getattr(settings, 'FALLBACK_WIKIS', [settings.CONTRIB_PROJECT]):
             api_url = f'https://{host}/w/api.php'
-            count = fetch_editcount_from_wiki(api_url, username)
+            count = fetch_editcount_from_wiki(api_url, username, coba_ulang)
             if count > 0:
                 wikis.append({'wiki': host, 'url': f'https://{host}', 'editcount': count})
                 fallback_editcount += count
@@ -204,8 +213,17 @@ def sync_contributions(member) -> dict:
         project_host = wiki['url'].replace('https://', '').replace('http://', '')
         api_url = f"{wiki['url']}/w/api.php"
 
+        if tenggat and time.monotonic() > tenggat:
+            errors.append(f'{project_host}: dilewati, waktu habis')
+            continue
         try:
-            items = fetch_contributions_from_url(api_url, username)
+            items = fetch_contributions_from_url(api_url, username, coba_ulang=coba_ulang)
+        except requests.HTTPError as e:
+            # Masih dibatasi: berhenti, jangan teruskan ke wiki lain
+            if e.response is not None and e.response.status_code == 429:
+                raise
+            errors.append(f"{project_host}: {e}")
+            continue
         except Exception as e:
             errors.append(f"{project_host}: {e}")
             continue
