@@ -2,6 +2,7 @@
 Fungsi-fungsi untuk berinteraksi dengan Wikimedia OAuth 2.0 dan Action API.
 Menggunakan requests secara langsung agar alurnya transparan.
 """
+import time
 import requests
 from django.conf import settings
 from django.utils import timezone
@@ -11,6 +12,42 @@ MAX_WIKIS_TO_SYNC = getattr(settings, 'MAX_WIKIS_TO_SYNC', 30)
 CONTRIBS_PER_WIKI = getattr(settings, 'CONTRIBS_PER_WIKI', 20)
 
 META_API = 'https://meta.wikimedia.org/w/api.php'
+
+# Wikimedia membalas 429 bila permintaan terlalu rapat: beri jeda antar
+# permintaan dan coba ulang dengan menunggu sesuai header Retry-After.
+API_JEDA = 0.5
+COBA_ULANG = 3
+TUNGGU_MAKS = 60
+
+_permintaan_terakhir = 0.0
+
+
+def _lama_tunggu(resp, percobaan: int) -> float:
+    try:
+        detik = float(resp.headers.get('Retry-After', ''))
+    except ValueError:
+        detik = 10 * 2 ** percobaan
+    return min(max(detik, 1), TUNGGU_MAKS)
+
+
+def _api_get(api_url: str, params: dict, timeout: int = 15) -> dict:
+    """GET ke Action API dengan jeda antar permintaan dan coba ulang saat 429."""
+    global _permintaan_terakhir
+    for percobaan in range(COBA_ULANG + 1):
+        tunggu = _permintaan_terakhir + API_JEDA - time.monotonic()
+        if tunggu > 0:
+            time.sleep(tunggu)
+        resp = requests.get(
+            api_url,
+            params={**params, 'format': 'json'},
+            headers={'User-Agent': settings.WIKIMEDIA_USER_AGENT},
+            timeout=timeout,
+        )
+        _permintaan_terakhir = time.monotonic()
+        if resp.status_code != 429 or percobaan == COBA_ULANG:
+            resp.raise_for_status()
+            return resp.json()
+        time.sleep(_lama_tunggu(resp, percobaan))
 
 
 def build_authorize_url(state: str) -> str:
@@ -69,20 +106,12 @@ def fetch_user_wikis(username: str) -> tuple:
         dibatasi MAX_WIKIS_TO_SYNC, hanya yang ada suntingan
       - global_editcount: total suntingan global dari CentralAuth
     """
-    resp = requests.get(
-        META_API,
-        params={
-            'action': 'query',
-            'meta': 'globaluserinfo',
-            'guiuser': username,
-            'guiprop': 'merged|editcount',
-            'format': 'json',
-        },
-        headers={'User-Agent': settings.WIKIMEDIA_USER_AGENT},
-        timeout=15,
-    )
-    resp.raise_for_status()
-    data = resp.json()
+    data = _api_get(META_API, {
+        'action': 'query',
+        'meta': 'globaluserinfo',
+        'guiuser': username,
+        'guiprop': 'merged|editcount',
+    })
     gui = data.get('query', {}).get('globaluserinfo', {})
     raw_merged = gui.get('merged', [])
     # editcount di level atas = total global edit count dari CentralAuth
@@ -103,40 +132,26 @@ def fetch_user_wikis(username: str) -> tuple:
 
 def fetch_contributions_from_url(api_url: str, username: str, limit: int = CONTRIBS_PER_WIKI) -> list:
     """Ambil kontribusi dari satu wiki via URL API-nya (publik, tanpa auth)."""
-    resp = requests.get(
-        api_url,
-        params={
-            'action': 'query',
-            'list': 'usercontribs',
-            'ucuser': username,
-            'uclimit': limit,
-            'ucprop': 'title|timestamp|comment|sizediff',
-            'format': 'json',
-        },
-        headers={'User-Agent': settings.WIKIMEDIA_USER_AGENT},
-        timeout=15,
-    )
-    resp.raise_for_status()
-    return resp.json().get('query', {}).get('usercontribs', [])
+    data = _api_get(api_url, {
+        'action': 'query',
+        'list': 'usercontribs',
+        'ucuser': username,
+        'uclimit': limit,
+        'ucprop': 'title|timestamp|comment|sizediff',
+    })
+    return data.get('query', {}).get('usercontribs', [])
 
 
 def fetch_editcount_from_wiki(api_url: str, username: str) -> int:
     """Tanya satu wiki berapa edit count user — untuk fallback saat globaluserinfo kosong."""
     try:
-        resp = requests.get(
-            api_url,
-            params={
-                'action': 'query',
-                'list': 'users',
-                'ususers': username,
-                'usprop': 'editcount',
-                'format': 'json',
-            },
-            headers={'User-Agent': settings.WIKIMEDIA_USER_AGENT},
-            timeout=10,
-        )
-        resp.raise_for_status()
-        users = resp.json().get('query', {}).get('users', [])
+        data = _api_get(api_url, {
+            'action': 'query',
+            'list': 'users',
+            'ususers': username,
+            'usprop': 'editcount',
+        }, timeout=10)
+        users = data.get('query', {}).get('users', [])
         return users[0].get('editcount', 0) if users else 0
     except Exception:
         return 0

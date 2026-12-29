@@ -8,6 +8,7 @@ from datetime import timedelta
 import requests
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -187,14 +188,23 @@ def sinkron_semua_peserta_meta() -> dict:
 def sinkron_semua_suntingan() -> dict:
     """Tarik ulang suntingan semua anggota yang punya akun Wikimedia."""
     batas = timezone.now() - SUNTINGAN_JEDA
-    members = (Member.objects.exclude(wikimedia_username=None)
-               .exclude(last_synced_at__gte=batas))
+    # Yang paling lama belum disinkron didahulukan, supaya anggota yang
+    # tertunda kemarin tidak selalu kebagian giliran terakhir.
+    members = list(Member.objects.exclude(wikimedia_username=None)
+                   .exclude(last_synced_at__gte=batas)
+                   .order_by(F('last_synced_at').asc(nulls_first=True), 'pk'))
     hasil = {'anggota': 0, 'gagal': 0}
-    for member in members:
+    for i, member in enumerate(members):
         try:
             sync_contributions(member)
             hasil['anggota'] += 1
         except (requests.RequestException, ValueError) as e:
             logger.warning('Sinkronisasi suntingan gagal untuk anggota %s: %s', member.pk, e)
             hasil['gagal'] += 1
+            if getattr(getattr(e, 'response', None), 'status_code', None) == 429:
+                # Masih dibatasi setelah coba ulang: hentikan, sisanya besok.
+                hasil['gagal'] += len(members) - i - 1
+                logger.warning('Wikimedia masih membatasi permintaan; %s anggota ditunda',
+                               len(members) - i - 1)
+                break
     return hasil
