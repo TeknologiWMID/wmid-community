@@ -8,6 +8,7 @@ from .admin import (
     admin_anggota_export,
     admin_anggota_detail,
     admin_anggota_edit,
+    admin_anggota_hapus,
     admin_dashboard,
     admin_kegiatan_data,
     admin_log,

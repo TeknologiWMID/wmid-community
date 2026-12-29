@@ -36,6 +36,7 @@ urlpatterns = [
     path('admin/anggota/export/', views.admin_anggota_export, name='admin_anggota_export'),
     path('admin/anggota/<int:pk>/', views.admin_anggota_detail, name='admin_anggota_detail'),
     path('admin/anggota/<int:pk>/edit/', views.admin_anggota_edit, name='admin_anggota_edit'),
+    path('admin/anggota/<int:pk>/hapus/', views.admin_anggota_hapus, name='admin_anggota_hapus'),
     path('admin/komunitas/', views.admin_komunitas, name='admin_komunitas'),
     path('admin/komunitas/export/', views.admin_komunitas_export, name='admin_komunitas_export'),
     path('admin/komunitas/<slug:slug>/', views.admin_komunitas_detail, name='admin_komunitas_detail'),

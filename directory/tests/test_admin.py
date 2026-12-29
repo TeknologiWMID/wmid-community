@@ -232,3 +232,37 @@ class AksiAdminTest(AdminTestCase):
         masuk(self.client, self.anggota)
         self.client.post(f'/admin/kegiatan/{self.kegiatan.kode}/hapus/')
         self.assertTrue(Kegiatan.objects.filter(pk=self.kegiatan.pk).exists())
+
+
+class HapusAnggotaTest(AdminTestCase):
+    def test_hapus_akun_beserta_riwayat_dan_kegiatan_buatannya(self):
+        lain = buat_anggota('Lain', email='lain@contoh.org')
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=self.anggota)
+        KegiatanAnggota.objects.create(kegiatan=self.kegiatan, member=lain)
+        buatan = buat_kegiatan('Buatan Sari', sumber=Kegiatan.SUMBER_ANGGOTA, dibuat_oleh=self.anggota)
+        KegiatanAnggota.objects.create(kegiatan=buatan, member=self.anggota)
+        url = f'/admin/anggota/{self.anggota.pk}/hapus/'
+
+        self.assertContains(self.client.get(f'/admin/anggota/{self.anggota.pk}/edit/'), buatan.kode)
+        self.client.get(url)
+        self.assertTrue(Member.objects.filter(pk=self.anggota.pk).exists())
+
+        resp = self.client.post(url)
+        self.assertRedirects(resp, '/admin/anggota/', fetch_redirect_response=False)
+        self.assertFalse(Member.objects.filter(pk=self.anggota.pk).exists())
+        self.assertFalse(Kegiatan.objects.filter(pk=buatan.pk).exists())
+        self.assertTrue(Kegiatan.objects.filter(pk=self.kegiatan.pk).exists())
+        self.assertTrue(KegiatanAnggota.objects.filter(member=lain).exists())
+        self.assertFalse(KomunitasAnggota.objects.filter(komunitas=self.komunitas).exists())
+
+    def test_akun_pengurus_tidak_bisa_dihapus(self):
+        admin_lain = Member.objects.create(role=Member.ROLE_ADMIN, email='admin2@contoh.org')
+        for target in (self.admin, admin_lain):
+            self.client.post(f'/admin/anggota/{target.pk}/hapus/')
+            self.assertTrue(Member.objects.filter(pk=target.pk).exists())
+
+    def test_anggota_biasa_tidak_bisa_menghapus_akun(self):
+        lain = buat_anggota('Lain', email='lain@contoh.org')
+        masuk(self.client, self.anggota)
+        self.client.post(f'/admin/anggota/{lain.pk}/hapus/')
+        self.assertTrue(Member.objects.filter(pk=lain.pk).exists())

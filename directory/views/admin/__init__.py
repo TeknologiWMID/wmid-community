@@ -1,4 +1,6 @@
-from .anggota import admin_anggota, admin_anggota_detail, admin_anggota_edit, admin_anggota_export
+from .anggota import (
+    admin_anggota, admin_anggota_detail, admin_anggota_edit, admin_anggota_export, admin_anggota_hapus,
+)
 from .kegiatan import (
     admin_kegiatan_data,
     admin_kegiatan_detail,

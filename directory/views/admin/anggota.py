@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 
-from directory import log_aktivitas as log
+from directory import hapus_akun, log_aktivitas as log
 from directory.models import Kegiatan, KegiatanAnggota, Komunitas, KomunitasAnggota, Member
 from directory.templatetags.directory_tags import avail_label
 from ._umum import PERAN_KEGIATAN, angka, khusus_admin, paginate, peserta_terverifikasi, render_admin, saringan_aktif
@@ -199,9 +199,30 @@ def admin_anggota_edit(request, viewer, pk):
 
     return render_admin(request, viewer, 'admin_anggota_edit.html', 'anggota', {
         'target':            target,
+        'jumlah_riwayat':    target.riwayat_kegiatan.count(),
+        'kegiatan_terhapus': hapus_akun.kegiatan_ikut_terhapus(Member.objects.filter(pk=target.pk)),
         'riwayat':           _riwayat(target),
         'komunitas_all':     Komunitas.objects.order_by('nama_komunitas'),
         'member_kom_ids':    set(target.keanggotaan.values_list('komunitas_id', flat=True)),
         'kegiatan_tersedia': (Kegiatan.objects.exclude(peserta__member=target).order_by('-tanggal_mulai')
                               .values('id', 'judul', 'kode', 'tanggal_mulai')),
     })
+
+
+@khusus_admin
+def admin_anggota_hapus(request, viewer, pk):
+    """Hapus akun yang tidak sah (misalnya pendaftaran asal), beserta riwayat dan datanya."""
+    target = get_object_or_404(Member, pk=pk)
+    if request.method != 'POST':
+        return redirect('admin_anggota_edit', pk=pk)
+    if target.role == Member.ROLE_ADMIN:
+        messages.error(request, 'Akun pengurus tidak bisa dihapus. Ubah perannya jadi anggota dulu.')
+        return redirect('admin_anggota_edit', pk=pk)
+
+    label = target.display_label
+    email = f' ({target.email})' if target.email else ''
+    _, riwayat, kegiatan = hapus_akun.hapus(Member.objects.filter(pk=target.pk))
+    log.catat(log.PENGURUS, f'Menghapus akun {label}{email} beserta {riwayat} riwayat kegiatan'
+              + (f' dan {kegiatan} kegiatan buatannya' if kegiatan else ''), viewer)
+    messages.success(request, f'Akun {label} dihapus.')
+    return redirect('admin_anggota')
